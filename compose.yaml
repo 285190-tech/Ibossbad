@@ -1,0 +1,22 @@
+# Sample deployment. Copy .env.example to .env, fill it in, then:
+#   docker compose up -d
+#
+# Put a TLS-terminating reverse proxy in front and add its address to
+# TRUSTED_PROXIES so client-IP attribution, bans, and rate limits work.
+services:
+  ibossbad:
+    build: .
+    image: ibossbad
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8080:8080"
+    # Graceful shutdown window (server.js drains within 10s).
+    stop_grace_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

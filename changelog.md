@@ -6,6 +6,56 @@ of this repository: https://github.com/285190-tech/Ibossbad/releases
 (The upstream [node-unblocker](https://github.com/nfriedly/node-unblocker) wiki
 changelog no longer applies to this fork.)
 
+## 9.1.0
+
+Security hardening and operational maturity from the full code review.
+
+### Security
+- Legacy `/proxy/` Stream content can be isolated on a separate origin via
+  `PROXY_CONTENT_ORIGIN` (signed ticket handoff); the content origin never
+  serves the shell, API, or admin suite. Scramjet isolation remains a
+  documented limitation (needs a separate-origin deployment).
+- Admin domain whitelist/blacklist now enforced on the self-hosted Wisp relay
+  (per CONNECT) and on legacy `/proxy/` WebSocket upgrades.
+- Bans, kicks, suspension, and Maintenance Lockdown destroy live relay/WS
+  tunnels; WebSocket upgrades are rate-limited.
+- Legacy `X-Admin-Password` header is brute-force lockout-protected and
+  failure-logged; account login no longer accepts client-supplied role bypass.
+- Chat no longer stores/broadcasts author IPs; admin IP view is auth-gated.
+- LootLabs key claims require a single-use, IP-bound, signed nonce via POST
+  (`/api/key/claim` issues it) with a 10s throttle.
+- Hardcoded Supabase project removed; cloud features off unless configured
+  (`supabase/schema.sql` + `docs/supabase-setup.md` provided). Cloud admin sync
+  stays off while the admin password is the built-in default.
+- `X-Forwarded-Proto`/`X-Forwarded-Host` honored only from `TRUSTED_PROXIES`
+  (redirect-cache poisoning and Secure-cookie correctness).
+- Decompression output capped at 50MB; safe downloads abort (not truncate)
+  oversized files and report the error.
+- Admin CSV export: full quoting + formula-injection neutralization.
+- Imported admin config/lists are sanitized and length-bounded server-side.
+
+### Fixed
+- Auth gate redirect loop on `/?locked=1` / `/?key_claimed=1` / `/?key_error=1`.
+- `rateLimit: 0` now means unlimited (matching the admin UI label) instead of
+  blocking all traffic.
+
+### Added
+- Batched cloud access-log writes (`ibossbad_append_access_logs`) with
+  single-row fallback and graceful-shutdown drain.
+- Graceful shutdown in `server.js` (SIGTERM/SIGINT drain, tunnel disconnect,
+  10s hard cap); `startServer({ port, bindHost })` export.
+- `Dockerfile`, `compose.yaml`, `.env.example`, `docs/deployment.md`,
+  `docs/maintainability.md` (monolith-split + lint-upgrade plan).
+- Regression suites: `review_auth_fixes_spec.js`, `review_proxy_fixes_spec.js`,
+  `content_origin_spec.js`, `decompress_bomb_spec.js`.
+
+### Changed
+- `server.js` drains queued cloud logs and disconnects tunnels before exit;
+  intentional entry-point `process.exit` calls are lint-annotated.
+- Maintainability follow-ups (lib/app.js module split; ESLint 9 / Prettier 3
+  migration) are scoped in `docs/maintainability.md` rather than landed as a
+  large, gate-destabilizing refactor in this security release.
+
 ## 9.0.0
 
 Security and hardening release:

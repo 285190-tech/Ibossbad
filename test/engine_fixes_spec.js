@@ -163,40 +163,64 @@ test("should neutralize SRI integrity attributes and rewrite video poster", func
   t.end();
 });
 
-test("should honor lowercase x-forwarded-proto: https on Render redirects", function (t) {
-  var unblocker = new Unblocker({ clientScripts: false });
-  var server = http.createServer(function (req, res) {
-    unblocker(req, res, function () {
-      res.writeHead(404);
-      res.end();
-    });
+test("x-forwarded-proto/host are honored only from trusted proxies", function (t) {
+  // Behind a trusted reverse proxy (e.g. Render) the forwarded headers
+  // determine the redirect scheme/host; from any other peer they must be
+  // ignored so clients cannot inject an attacker host into 307 redirects.
+  var trusted = new Unblocker({
+    clientScripts: false,
+    isTrustedPeer: function (req) {
+      return req.socket.remoteAddress === "127.0.0.1";
+    },
   });
+  var untrusted = new Unblocker({ clientScripts: false });
 
-  server.listen(0, "127.0.0.1", function () {
-    var port = server.address().port;
-    var req = http.request(
-      {
-        hostname: "127.0.0.1",
-        port: port,
-        path: "/proxy/neal.fun",
-        headers: {
+  function checkRedirect(unblocker, headers, expected, cb) {
+    var server = http.createServer(function (req, res) {
+      unblocker(req, res, function () {
+        res.writeHead(404);
+        res.end();
+      });
+    });
+    server.listen(0, "127.0.0.1", function () {
+      var port = server.address().port;
+      var req = http.request(
+        {
+          hostname: "127.0.0.1",
+          port: port,
+          path: "/proxy/neal.fun",
+          headers: headers,
+        },
+        function (res) {
+          t.equal(res.statusCode, 307);
+          t.equal(res.headers.location, expected);
+          res.resume();
+          server.close(cb);
+        }
+      );
+      req.end();
+    });
+  }
+
+  checkRedirect(
+    trusted,
+    { host: "ibossbad.onrender.com", "x-forwarded-proto": "https" },
+    "https://ibossbad.onrender.com/proxy/https://neal.fun/",
+    function () {
+      checkRedirect(
+        untrusted,
+        {
           host: "ibossbad.onrender.com",
           "x-forwarded-proto": "https",
+          "x-forwarded-host": "evil.example",
         },
-      },
-      function (res) {
-        t.equal(res.statusCode, 307);
-        t.equal(
-          res.headers.location,
-          "https://ibossbad.onrender.com/proxy/https://neal.fun/"
-        );
-        server.close(function () {
+        "http://ibossbad.onrender.com/proxy/https://neal.fun/",
+        function () {
           t.end();
-        });
-      }
-    );
-    req.end();
-  });
+        }
+      );
+    }
+  );
 });
 
 test("client runtime fixes wss:// on https:, Request fetch, XHR constants, srcset, and pushState", function (t) {

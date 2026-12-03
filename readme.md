@@ -42,10 +42,11 @@ Ibossbad is a self-hosted stealth web browser, cloud gaming & media hub, product
 ```bash
 npm install
 npm test
-npm start
+cp .env.example .env   # edit passcode, admin password, session secret
+npm start              # or: node --env-file=.env server.js
 ```
 
-`npm test` also runs the catalog/cover preflight (`npm run check:catalog`). See [`ROADMAP.md`](ROADMAP.md) for the approved 100-item product backlog and phase status.
+`npm test` also runs the catalog/cover preflight (`npm run check:catalog`). See [`ROADMAP.md`](ROADMAP.md) for the approved 100-item product backlog and phase status, [`docs/deployment.md`](docs/deployment.md) for Docker/compose/systemd and reverse-proxy setup, and [`docs/supabase-setup.md`](docs/supabase-setup.md) to enable cloud accounts/sync on your own Supabase project.
 
 Configure production credentials via environment variables (never commit live secrets to source control):
 
@@ -61,19 +62,20 @@ Configure production credentials via environment variables (never commit live se
 | `PROXY_PREFIX`      | URL prefix for the legacy `/proxy/` stream route (default `/proxy/`)                    |
 | `PROXY_HOST`        | Optional override for the host used when building proxied redirects                     |
 | `PROXY_STRICT_SSL`  | Verifies origin TLS certificates on the legacy `/proxy/` route by default; set to `false` only when intentionally accepting invalid certificates |
+| `PROXY_CONTENT_ORIGIN` | Optional separate origin (e.g. `https://content.example.com`) that serves legacy `/proxy/` Stream content, isolating proxied-site JavaScript from the shell/API origin. See [`docs/security-audit-notes.md`](docs/security-audit-notes.md) |
 | `WISP_STREAM_LIMIT_TOTAL` | Maximum open streams per Wisp WebSocket (default: 256; must be a positive integer) |
 | `WISP_STREAM_LIMIT_PER_HOST` | Maximum open streams to one host per Wisp WebSocket (default: 64; must be a positive integer) |
 | `ADMIN_EMAILS`      | Optional comma-separated list of Supabase account emails granted permanent `ADMIN` role |
-| `SUPABASE_URL`      | Optional Supabase project URL for cloud sync & persistent admin store                   |
-| `SUPABASE_ANON_KEY` | Optional Supabase publishable/anon key                                                  |
+| `SUPABASE_URL`      | Your own Supabase project URL for cloud accounts/sync & persistent admin store. **Off by default** — no project is baked in. Run [`supabase/schema.sql`](supabase/schema.sql) first; see [`docs/supabase-setup.md`](docs/supabase-setup.md) |
+| `SUPABASE_ANON_KEY` | Your Supabase publishable/anon key (paired with `SUPABASE_URL`)                         |
 | `MGG_MIRRORS`       | Optional comma-separated ordered HTTP(S) mirror base URLs; first is primary, later entries are fallbacks (defaults to the bundled GitHub Raw, jsDelivr, and GitHub API mirrors) |
 | `MGG_UPSTREAM_BASE_URL` / `MGG_FALLBACK_BASE_URL` | Optional single primary/fallback MGG mirror overrides |
 | `GAME_AVAILABILITY_INTERVAL_MS` | Interval for the server-side mirror catalog sweep (default: 86,400,000 ms / 24 hours) |
 | `GAME_AVAILABILITY_TIMEOUT_MS` | Per-request timeout for external game availability checks (default: 3500 ms) |
 
-Server-side fetches are public-unicast-only by default: the legacy `/proxy/` HTTP/HTTPS and WebSocket paths, self-hosted `/wisp/` relay, MGG mirrors, safe downloads, external game checks, configured Supabase requests, and admin webhooks filter DNS answers and pin the selected address. The self-hosted Wisp relay rejects private/reserved targets and pins its filtered DNS result; the browser's connection to an external Wisp relay is controlled by that relay operator, not by this app. Node's current outbound requests do not automatically follow redirects; any future redirect-following code must revalidate and pin every hop.
+Server-side fetches are public-unicast-only by default: the legacy `/proxy/` HTTP/HTTPS and WebSocket paths, self-hosted `/wisp/` relay, MGG mirrors, safe downloads, external game checks, configured Supabase requests, and admin webhooks filter DNS answers and pin the selected address. The self-hosted Wisp relay rejects private/reserved targets, pins its filtered DNS result, **and enforces the admin domain whitelist/blacklist per CONNECT**; legacy `/proxy/` WebSocket upgrades apply the same domain policy. Bans, kicks, and Maintenance Lockdown also disconnect live relay/WebSocket tunnels, not just future requests. The browser's connection to an external Wisp relay is controlled by that relay operator, not by this app. Node's current outbound requests do not automatically follow redirects; any future redirect-following code must revalidate and pin every hop.
 
-For trusted local development only, `createApp({ allowPrivateProxyTargets: true })` permits private targets through the legacy `/proxy/` route, and `createApp({ allowPrivateMggTargets: true })` permits private MGG mirrors for local fixtures. Do not enable either on a public instance. Custom `httpAgent`/`httpsAgent` objects require `trustCustomProxyAgents: true` (or the proxy private-target opt-in) because custom agents can bypass the default egress checks; `requestMiddleware` is trusted executable code with the same responsibility. Safe downloads, Supabase requests, and webhooks remain public-only. See [`docs/server-egress.md`](docs/server-egress.md) for policy boundaries and deployment firewall guidance.
+For trusted local development only, `createApp({ allowPrivateProxyTargets: true })` permits private targets through the legacy `/proxy/` route, `createApp({ allowPrivateMggTargets: true })` permits private MGG mirrors, and `createApp({ allowPrivateDownloadTargets: true })` permits private safe-download targets for local fixtures. Do not enable any of these on a public instance. Custom `httpAgent`/`httpsAgent` objects require `trustCustomProxyAgents: true` (or the proxy private-target opt-in) because custom agents can bypass the default egress checks; `requestMiddleware` is trusted executable code with the same responsibility. Supabase requests and webhooks remain public-only. See [`docs/server-egress.md`](docs/server-egress.md) for policy boundaries and [`docs/deployment.md`](docs/deployment.md) for Docker/compose/systemd, reverse-proxy trust, and graceful shutdown.
 
 ## License
 

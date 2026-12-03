@@ -578,8 +578,10 @@
         '<div><label class="field-label">Active Proxy Passcode</label><input id="polPasscode" type="text" class="field-input" value="' +
         esc(s.config.activePasscode || "") +
         '" /></div>' +
-        '<div><label class="field-label">Max Requests / Min per IP</label><input id="polRateLimit" type="number" class="field-input" value="' +
-        Number(s.config.rateLimitPerMin || 240) +
+        '<div><label class="field-label">Max Requests / Min per IP (0 = unlimited)</label><input id="polRateLimit" type="number" min="0" class="field-input" value="' +
+        (s.config.rateLimitPerMin === 0
+          ? 0
+          : Number(s.config.rateLimitPerMin || 240)) +
         '" /></div>' +
         '<div><label class="field-label">Brute-Force Max Failed Logins</label><input id="polBfAttempts" type="number" class="field-input" value="' +
         Number(s.config.bruteForceMaxAttempts || 8) +

@@ -944,6 +944,34 @@
     return engine.buildUrl(input);
   }
 
+  // Origin isolation: when the server advertises a dedicated content
+  // origin, Stream-engine frames load there via a signed ticket handoff so
+  // proxied site JavaScript can never touch the shell/API origin.
+  let contentTicketCache = { ticket: "", expiresAt: 0 };
+  async function getContentOriginHandoff(pathAndQuery) {
+    const now = Date.now();
+    if (!contentTicketCache.ticket || contentTicketCache.expiresAt < now) {
+      const res = await fetch("/api/content-ticket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.ticket) {
+        throw new Error((data && data.error) || "Content ticket unavailable.");
+      }
+      // Tickets live 120s server-side; refresh a little early.
+      contentTicketCache = { ticket: data.ticket, expiresAt: now + 100000 };
+    }
+    return (
+      state.contentOrigin +
+      "/__iboss_content?ticket=" +
+      encodeURIComponent(contentTicketCache.ticket) +
+      "&next=" +
+      encodeURIComponent(pathAndQuery)
+    );
+  }
+
   function buildProxiedPath(targetUrl) {
     if (!targetUrl) return state.prefix;
     if (
@@ -1888,7 +1916,18 @@
         URL.revokeObjectURL(tab.blobUrl);
         tab.blobUrl = null;
       }
-      iframe.src = buildProxiedPath(resolved);
+      const streamPath = buildProxiedPath(resolved);
+      if (state.contentOrigin) {
+        try {
+          iframe.src = await getContentOriginHandoff(streamPath);
+        } catch (_e) {
+          // Fall back to the app origin; the server will redirect with a
+          // fresh ticket itself when isolation is enforced.
+          iframe.src = streamPath;
+        }
+      } else {
+        iframe.src = streamPath;
+      }
       return;
     }
 
@@ -1964,7 +2003,16 @@
       try {
         await ensureWispEngine();
       } catch (_e) {
-        iframe.src = buildProxiedPath(resolved);
+        const fallbackPath = buildProxiedPath(resolved);
+        if (state.contentOrigin) {
+          try {
+            iframe.src = await getContentOriginHandoff(fallbackPath);
+          } catch (_e2) {
+            iframe.src = fallbackPath;
+          }
+        } else {
+          iframe.src = fallbackPath;
+        }
         return;
       }
     }
@@ -3023,6 +3071,12 @@
   async function handleAccountSubmit(ev) {
     ev.preventDefault();
     setGateAlert("");
+    if (!state.supabase || !state.supabase.enabled) {
+      setGateAlert(
+        "Cloud accounts are not configured on this instance. Use the site passcode instead."
+      );
+      return;
+    }
     const email = document.getElementById("authEmail").value.trim();
     const password = document.getElementById("authPassword").value;
     const gateCode = document.getElementById("accountGateCode").value;
@@ -4365,6 +4419,7 @@
       state.isAdmin = Boolean(status.isAdmin);
       updateAdminCrownPill(status.onlineCount);
       state.prefix = status.prefix || "/proxy/";
+      state.contentOrigin = status.contentOrigin || "";
       state.user = status.user || null;
       state.supabase = status.supabase || { enabled: false };
       state.serverSpeed = status.speed || null;
@@ -4492,14 +4547,28 @@
     document
       .getElementById("lootlabsClaimBtn")
       .addEventListener("click", async () => {
-        const r = await fetch("/api/keys/lootlabs-start");
-        const d = await r.json();
-        if (r.ok && d.ok && d.redirectUrl) {
-          window.location.href = d.redirectUrl;
-        } else {
-          setGateAlert(
-            (d && d.error) || "LootLabs link is not configured yet."
-          );
+        try {
+          // The server route is POST-only and returns { lootlabsUrl,
+          // callbackUrl } — open the provider link in a new tab; completing
+          // it returns this browser to the signed claim callback.
+          const r = await fetch("/api/keys/lootlabs-start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+          });
+          const d = await r.json();
+          if (r.ok && d.ok && d.lootlabsUrl) {
+            window.open(d.lootlabsUrl, "_blank", "noopener");
+            setGateAlert(
+              "Complete the key link in the new tab — you'll be signed in automatically when it finishes."
+            );
+          } else {
+            setGateAlert(
+              (d && d.error) || "LootLabs link is not configured yet."
+            );
+          }
+        } catch (_e) {
+          setGateAlert("Could not start the key flow. Try again shortly.");
         }
       });
 
