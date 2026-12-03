@@ -23,6 +23,32 @@ function makeFakeSupabaseJwt(supabaseUrl, uid, email) {
   return header + "." + payload + ".test-sig";
 }
 
+// Test-only stand-in for Supabase signature verification. Production builds
+// verify RS256 signatures against the project JWKS keys (lib/supabase-auth.js);
+// this injected verifier lets the spec focus on gate/role behavior while
+// still refusing structurally invalid tokens.
+function makeTestSupabaseVerifier(supabaseUrl) {
+  return async function verifySupabaseAccessToken(token) {
+    const parts = String(token || "").split(".");
+    if (parts.length !== 3 || !parts[1]) return null;
+    try {
+      const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+      const payload = JSON.parse(
+        Buffer.from(padded, "base64").toString("utf8")
+      );
+      if (!payload || typeof payload.sub !== "string") return null;
+      if (typeof payload.exp === "number" && Date.now() / 1000 > payload.exp) {
+        return null;
+      }
+      if (!payload.iss || payload.iss.indexOf(supabaseUrl) !== 0) return null;
+      return payload;
+    } catch (_err) {
+      return null;
+    }
+  };
+}
+
 function request(port, method, reqPath, { headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
     const payload =
@@ -89,6 +115,7 @@ tap.test(
       supabaseUrl: supaUrl,
       supabaseAnonKey: "mock-anon-key",
       autoLoadSupabase: false,
+      verifySupabaseAccessToken: makeTestSupabaseVerifier(supaUrl),
     });
     const server = http.createServer(instance.app);
     instance.attachUpgrade(server);

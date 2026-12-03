@@ -1,11 +1,11 @@
 {
-  "name": "unblocker",
+  "name": "ibossbad",
   "description": "Ibossbad — Web proxy & stealth browser powered by Node Unblocker.",
   "author": "Nathan Friedly - http://nfriedly.com",
-  "version": "2.4.0",
+  "version": "9.0.0",
   "repository": "git://github.com/285190-tech/Ibossbad.git",
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "@mercuryworkshop/bare-mux": "^2.1.9",
@@ -17,16 +17,16 @@
     "acorn-walk": "^8.3.5",
     "async": "^3.1.0",
     "content-type": "^1.0.4",
-    "cookie": "^0.4.0",
+    "cookie": "^0.7.2",
     "debug": "^4.1.1",
-    "express": "^4.17.1",
+    "express": "^4.22.3",
     "iconv-lite": "^0.6.2",
     "ipaddr.js": "^2.5.0",
     "jszip": "^3.10.2",
     "libcurl.js": "^0.7.5",
     "lodash": "^4.17.15",
     "mime": "^2.4.4",
-    "send": "^0.17.1",
+    "send": "^0.19.2",
     "set-cookie-parser": "^2.4.1",
     "tld": "0.0.2"
   },
@@ -41,18 +41,17 @@
     "math-helpers": "~0.1.0",
     "nodemon": "^2.0.2",
     "prettier": "2.2.1",
-    "tap": "^15.0.5",
-    "ws": "^7.4.4"
+    "tap": "^21.8.1",
+    "ws": "^8.23.1"
   },
   "scripts": {
     "start": "node server.js",
-    "watch": "nodemon --watch ./ --ignore ./examples --ext js,html,xhtml,json --exec npm run test",
+    "watch": "nodemon --watch lib --watch test --watch server.js --watch scripts --ignore examples --ignore public/assets --ext js,json --exec \"npm run lint && npm run test-spec\"",
     "test": "npm run lint && npm run check:catalog && npm run test-spec",
-    "pre-commit": "npm run autofix && npm test",
     "lint": "eslint .",
     "autofix": "eslint . --fix",
     "check:catalog": "node scripts/check-game-catalog.js",
-    "test-spec": "tap --no-coverage test/*spec.js",
+    "test-spec": "tap --disable-coverage test/*spec.js",
     "test-perf": "node test/performance.js"
   },
   "license": "AGPL-3.0",
@@ -62,5 +61,8 @@
     "public/",
     "server.js",
     "examples/"
-  ]
+  ],
+  "overrides": {
+    "ws": "^8.23.1"
+  }
 }

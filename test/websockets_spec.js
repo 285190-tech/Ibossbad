@@ -7,6 +7,10 @@ const WebSocket = require("ws");
 
 var sourceContent = fs.readFileSync(__dirname + "/source/index.html");
 
+// ws@8 delivers text-frame payloads and close reasons as Buffers; ws@7
+// delivered strings. Normalize so assertions are version-agnostic.
+const asText = (m) => (Buffer.isBuffer(m) ? m.toString("utf8") : m);
+
 test("it should pass text messages over a websocket connection", function (t) {
   t.plan(3);
   getServers({ sourceContent }, function (err, servers) {
@@ -15,7 +19,7 @@ test("it should pass text messages over a websocket connection", function (t) {
     const wss = new WebSocket.Server({ server: servers.remoteServer });
     wss.on("connection", function connection(ws) {
       ws.on("message", function incoming(message) {
-        t.equal(message, "message from client");
+        t.equal(asText(message), "message from client");
       });
 
       ws.send("message from server");
@@ -30,7 +34,7 @@ test("it should pass text messages over a websocket connection", function (t) {
     });
 
     ws.on("message", function incoming(message) {
-      t.equal(message, "message from server");
+      t.equal(asText(message), "message from server");
       ws.close();
       servers.kill(function () {
         t.end();
@@ -137,7 +141,7 @@ test("it should forward the path in a websocket requests", function (t) {
         t.ok(ws, "server connection event");
         ws.on("close", function (code, reason) {
           t.equal(code, 1008);
-          t.equal(reason, "Policy Violation (sent from client)");
+          t.equal(asText(reason), "Policy Violation (sent from client)");
           servers.kill(function () {
             t.end();
           });
@@ -170,7 +174,7 @@ test("it should forward the path in a websocket requests", function (t) {
       const wsc = new WebSocket(wsurl.href);
       wsc.on("close", function (code, reason) {
         t.equal(code, 1008);
-        t.equal(reason, "Policy Violation (sent from server)");
+        t.equal(asText(reason), "Policy Violation (sent from server)");
         servers.kill(function () {
           t.end();
         });
