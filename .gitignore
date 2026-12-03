@@ -4,5 +4,6 @@ node_modules/
 .env
 *.log
 .nyc_output/
+.tap/
 .vscode/
 examples/*/package-lock.json

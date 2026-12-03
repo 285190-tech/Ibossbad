@@ -1,23 +1,28 @@
-Contributing to Node Unblocker
-==============================
+Contributing to Ibossbad
+========================
 
-Contributing to node unblocker is fairly easy, there are only a couple of requirements.
- 
-Note: These requirements are only for code that you want merged into the main repo (https://github.com/nfriedly/node-unblocker). 
-You're free to work on your own fork without following any of these requirements (you must still follow the terms of the AGPL, however).
+Ibossbad is a self-hosted fork of [node-unblocker](https://github.com/nfriedly/node-unblocker)
+(AGPL-3.0). Contributions to **this** repository are made through pull requests
+against https://github.com/285190-tech/Ibossbad. You are free to work on your own
+fork without following these requirements (the terms of the AGPL still apply).
 
-
-Copyright Assignment
-====================
-
-* By sending a pull request or otherwise contributing code to the main repo, **you agree to assign all copyright of your contribution to Nathan Friedly**.
-
-This is necessary for commercial licenses which support this project and it's contributors.
+This project is licensed under the **AGPL-3.0** (see `LICENSE.txt`). By
+contributing code you agree that your contribution is licensed under the same
+terms as the rest of the project.
 
 
 Tests and Style
 ===============
 
-Please ensure all tests pass and please add tests for any significant feature or bugfix (and perhaps even the insignificant ones). 
-
-For coding style, simply run `npm run beautify` and I'll be happy.
+* Run `npm test` before opening a pull request. It runs ESLint (with Prettier),
+  the game-catalog preflight (`npm run check:catalog`), and the full `tap` spec
+  suite. CI (`.github/workflows/node.js.yml`) runs the same commands on Node 20
+  and 22.
+* Please add tests for any significant feature or bugfix. Security-relevant
+  behavior (auth, IP policy, egress filtering) should always come with a
+  regression test — see `test/auth_hardening_spec.js` and
+  `test/proxy_hardening_spec.js` for examples.
+* For coding style, run `npm run autofix` (ESLint + Prettier with `--fix`).
+* Never commit live secrets (passcodes, admin passwords, session secrets,
+  Supabase service keys). Production configuration belongs in environment
+  variables — see the table in `readme.md`.

@@ -52,9 +52,14 @@ Configure production credentials via environment variables (never commit live se
 | Variable            | Description                                                                             |
 | ------------------- | --------------------------------------------------------------------------------------- |
 | `PORT`              | HTTP/WebSocket listen port (default `8080`)                                             |
-| `PASSCODE`          | Site access gate passcode (set empty string `""` to disable passcode gate)              |
-| `ADMIN_PASSWORD`    | Administrator password for `iboss://admin` and Admin Gate recovery                      |
-| `SESSION_SECRET`    | HMAC secret used to sign session and admin cookies                                      |
+| `PROXY_PASSCODE`    | Site access gate passcode (set empty string `""` to disable the passcode gate). Note: the variable is `PROXY_PASSCODE`, **not** `PASSCODE` |
+| `DISABLE_PASSCODE`  | Set to `true` to disable the passcode gate outright (equivalent to an empty `PROXY_PASSCODE`) |
+| `REQUIRE_AUTH`      | Set to `false` to allow unauthenticated proxy use (the gate still applies to admin routes) |
+| `ADMIN_PASSWORD`    | Administrator password for `iboss://admin` and Admin Gate recovery. Defaults to a built-in value; cloud admin-state sync is disabled until you set a non-default password |
+| `SESSION_SECRET`    | HMAC secret used to sign session and admin cookies. If unset, a random per-process secret is generated and all cookies are invalidated on restart |
+| `TRUSTED_PROXIES`   | Comma-separated IPs/CIDRs of reverse proxies in front of the app. `X-Forwarded-For`/`CF-Connecting-IP`/`X-Real-IP` are honored only from these peers (default: loopback only), so clients cannot spoof their IP to evade bans or rate limits |
+| `PROXY_PREFIX`      | URL prefix for the legacy `/proxy/` stream route (default `/proxy/`)                    |
+| `PROXY_HOST`        | Optional override for the host used when building proxied redirects                     |
 | `PROXY_STRICT_SSL`  | Verifies origin TLS certificates on the legacy `/proxy/` route by default; set to `false` only when intentionally accepting invalid certificates |
 | `WISP_STREAM_LIMIT_TOTAL` | Maximum open streams per Wisp WebSocket (default: 256; must be a positive integer) |
 | `WISP_STREAM_LIMIT_PER_HOST` | Maximum open streams to one host per Wisp WebSocket (default: 64; must be a positive integer) |
@@ -62,7 +67,9 @@ Configure production credentials via environment variables (never commit live se
 | `SUPABASE_URL`      | Optional Supabase project URL for cloud sync & persistent admin store                   |
 | `SUPABASE_ANON_KEY` | Optional Supabase publishable/anon key                                                  |
 | `MGG_MIRRORS`       | Optional comma-separated ordered HTTP(S) mirror base URLs; first is primary, later entries are fallbacks (defaults to the bundled GitHub Raw, jsDelivr, and GitHub API mirrors) |
+| `MGG_UPSTREAM_BASE_URL` / `MGG_FALLBACK_BASE_URL` | Optional single primary/fallback MGG mirror overrides |
 | `GAME_AVAILABILITY_INTERVAL_MS` | Interval for the server-side mirror catalog sweep (default: 86,400,000 ms / 24 hours) |
+| `GAME_AVAILABILITY_TIMEOUT_MS` | Per-request timeout for external game availability checks (default: 3500 ms) |
 
 Server-side fetches are public-unicast-only by default: the legacy `/proxy/` HTTP/HTTPS and WebSocket paths, self-hosted `/wisp/` relay, MGG mirrors, safe downloads, external game checks, configured Supabase requests, and admin webhooks filter DNS answers and pin the selected address. The self-hosted Wisp relay rejects private/reserved targets and pins its filtered DNS result; the browser's connection to an external Wisp relay is controlled by that relay operator, not by this app. Node's current outbound requests do not automatically follow redirects; any future redirect-following code must revalidate and pin every hop.
 
@@ -70,4 +77,6 @@ For trusted local development only, `createApp({ allowPrivateProxyTargets: true 
 
 ## License
 
-MIT
+AGPL-3.0 — see [`LICENSE.txt`](LICENSE.txt). This project is a fork of
+[node-unblocker](https://github.com/nfriedly/node-unblocker), which is also
+AGPL-3.0.
