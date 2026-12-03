@@ -66,3 +66,64 @@
   trusted local files in `public/`; fixing it requires send 1.x, which
   express 4's `serve-static` does not support. Re-evaluate when express 5 is
   adopted. CI now gates on `npm audit --omit=dev --audit-level=moderate`.
+
+## 2026-12-03 full-review remediation
+
+- **Content origin isolation (`PROXY_CONTENT_ORIGIN`).** Proxied HTML runs
+  JavaScript in whatever origin serves it. The legacy `/proxy/` Stream
+  engine can now be confined to a separate origin: set
+  `PROXY_CONTENT_ORIGIN=https://content.example.com` (DNS + TLS pointed at
+  the same server). The app origin redirects Stream navigations there with a
+  short-lived signed ticket (`/__iboss_content`); the content origin serves
+  proxy content and lesson media but never the shell, `/api/*`, `/ui/*`,
+  `/sw.js`, or the admin suite. Wisp upgrades are refused on the content
+  origin; Stream tunnels are refused on the app origin while isolation is on.
+  **Remaining limitation:** the default Scramjet engine rewrites proxied
+  pages into the app origin (`/iboss-service/...`) and is *not* covered by
+  this setting — it needs a separate-origin Scramjet deployment (a second
+  instance serving the service worker/controller on the content origin).
+  Until then, prefer the Stream engine with `PROXY_CONTENT_ORIGIN` for
+  untrusted sites.
+- **Domain policy now enforced on every server-side path.** The self-hosted
+  Wisp relay checks the admin whitelist/blacklist per CONNECT (via
+  `AsyncLocalStorage`, since upstream wisp-js applies one process-wide
+  filter) and pins the filtered DNS result; legacy `/proxy/` WebSocket
+  upgrades apply the same check. Previously a banned domain remained
+  reachable through Wisp and the WebSocket tunnel.
+- **Live-connection revocation.** Bans, session kicks, account suspension,
+  and Maintenance Lockdown now destroy existing relay/WebSocket tunnels, not
+  just future requests. WebSocket upgrades are rate-limited like HTTP.
+- **Admin password brute-force.** The legacy `X-Admin-Password` header is now
+  counted by the same per-IP + global lockout as `/api/admin/login`
+  (previously unthrottled and not even logged). Account login no longer
+  grants a passcode bypass via a client-supplied `role`/`isAdmin`; only
+  server-side role lookups and `ADMIN_EMAILS` do.
+- **Chat privacy.** Stored and broadcast chat messages no longer include the
+  author's IP; `userLabel` is derived server-side and the admin IP view is
+  fetched only by authenticated admins.
+- **LootLabs key claims** moved from a replayable GET token to a POST with a
+  single-use, IP-bound, signed nonce issued by `GET /api/key/claim`, with a
+  10s per-IP throttle. Provider-side completion still cannot be proven
+  server-side; this removes replay, prefetch, and cross-IP theft.
+- **No baked-in cloud project.** The hardcoded Supabase URL/anon key were
+  removed; accounts/cloud sync are disabled unless `SUPABASE_URL` +
+  `SUPABASE_ANON_KEY` are set, and the UI reports "not configured" instead of
+  500s. See `supabase/schema.sql` and `docs/supabase-setup.md`. Cloud admin
+  sync stays off while `ADMIN_PASSWORD` is the built-in default.
+- **Forwarded-header trust completed.** `X-Forwarded-Proto` (cookie `Secure`
+  flag) and `X-Forwarded-Host` (proxy redirect construction) are now honored
+  only from `TRUSTED_PROXIES` peers, closing redirect-cache poisoning and
+  matching the existing client-IP policy.
+- **Decompression & download bounds.** Response decompression has a 50MB
+  output cap (gzip/deflate/br) and safe downloads abort (with a visible
+  error) instead of silently truncating oversized files.
+- **Policy semantics.** `rateLimit: 0` now means unlimited (as the admin UI
+  always labeled it) instead of blocking everyone; the auth gate no longer
+  redirect-loops on `/?locked=1`.
+- **CSV export hardening.** Admin access-log CSV cells are fully quoted and
+  formula-leading values (`=`, `+`, `-`, `@`, tab, CR) are neutralized to
+  prevent spreadsheet formula injection from attacker-controlled URLs.
+- **Cloud write batching.** Access logs are queued and flushed in batches via
+  `ibossbad_append_access_logs` (single-row fallback for older schemas),
+  cutting Supabase RPC volume and admin-secret transmissions; the queue is
+  drained on graceful shutdown.
