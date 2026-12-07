@@ -6,6 +6,72 @@ of this repository: https://github.com/285190-tech/Ibossbad/releases
 (The upstream [node-unblocker](https://github.com/nfriedly/node-unblocker) wiki
 changelog no longer applies to this fork.)
 
+## Unreleased
+
+Second code-review pass: security fixes, robustness fixes, new regression
+suites and developer-experience cleanups.
+
+### Security
+- Client IP resolution walks `X-Forwarded-For` from the right (first
+  untrusted hop) instead of trusting the spoofable left-most entry; non-IP
+  header values are rejected and IP-keyed maps use null prototypes.
+- Cross-origin state-changing `/api/*` requests are rejected (Origin /
+  Sec-Fetch-Site check), closing CSRF from sibling origins.
+- Admin password rotation and `ADMIN_PASSWORD` require >= 12 characters;
+  production refuses to boot on a shorter value.
+- The admin panel authenticates with the HttpOnly admin cookie instead of
+  replaying the password in `X-Admin-Password`; the browser only keeps the
+  password when the server reports it cannot reach Supabase.
+- The Supabase admin store can no longer be claimed by the first caller
+  (operators seed the row; see `docs/supabase-setup.md` step 2b); tables have
+  size caps and rotation enforces the 12-character minimum.
+- Supabase token verification requires an exact issuer, honors `nbf`, and
+  rejects tokens for another audience.
+- Service worker: recovery page escapes `</script>` in the target URL, posts
+  to the shell origin instead of `*`, returns `503` for failed navigations,
+  and only accepts control commands via `postMessage` from the shell document.
+- `lib/client-scripts.js` escapes HTML-significant characters in the injected
+  `unblockerInit(...)` payload.
+- Imported admin state drops `javascript:`/`data:` URLs; cookies are no longer
+  copied between hosts that have no public suffix; chat author labels no
+  longer leak the last IP octet.
+
+### Fixed
+- A refused WebSocket upgrade now relays the upstream status instead of
+  hanging; a client reset mid-handshake no longer crashes the process; the
+  handshake has a 30 s timeout.
+- A client that disconnects mid-response aborts the upstream transfer; the
+  proxy waits at most 120 s for an origin's response headers.
+- Malformed JSON on `/api/*` answers 400 JSON instead of the proxy's 502 page;
+  unreachable auth/cloud services answer 502 with `fallbackDirect`.
+- `jsonRequest` bounds the response size and survives mid-body stream errors.
+- Reflected `Access-Control-Allow-Origin` responses now send `Vary: Origin`, so a
+  shared cache cannot hand one origin's allow-header to another.
+- If-None-Match lists and weak validators revalidate correctly.
+- `flushAccessLogs` waits for an in-flight batch during shutdown; pending
+  debounced state is written before exit.
+- Schedule windows are evaluated in an explicit timezone.
+- `server.js` exits on a failed listen and waits for both the socket drain
+  and the instance flush before exiting.
+
+### Added
+- Regression suites: `review_security_fixes_spec.js`, `relay_directory_spec.js`,
+  `sw_asset_cache_spec.js`, `lib_units_spec.js`, `repo_hygiene_spec.js`; new
+  WebSocket refusal/reset cases in `websockets_spec.js`.
+- Admin panel timezone field for schedules; "no matching ban rule" feedback
+  when unbanning.
+- `.dockerignore`; CI `permissions` + `concurrency`; recursive `test-spec`
+  glob; readme/package version consistency check.
+
+### Changed
+- Cloud admin-state writes are debounced (leading + trailing edge) instead of
+  one full-state RPC per chat message, vote, or key redemption.
+- Ban lookups use an exact-address index plus a pattern list; traffic-bucket
+  pruning runs once per minute.
+- The built-in WISP relay lists are kept consistent across the three engines
+  (PGIS was missing from `wisp-engine.js`) and documented as third-party
+  trust in `docs/security-audit-notes.md`.
+
 ## 9.1.0
 
 Security hardening and operational maturity from the full code review.

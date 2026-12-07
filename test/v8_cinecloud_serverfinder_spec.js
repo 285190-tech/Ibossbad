@@ -501,7 +501,7 @@ test("v8.0: /mgg-games/ direct mirror, broken CNAME healing, binary WISP server 
     );
     t.equal(
       missingConfigRes.status,
-      200,
+      503,
       "Missing IndexedDB config is converted into a safe navigation recovery page"
     );
     var missingConfigHtml = await missingConfigRes.text();
@@ -523,7 +523,7 @@ test("v8.0: /mgg-games/ direct mirror, broken CNAME healing, binary WISP server 
     );
     t.equal(
       emptyConfigRes.status,
-      200,
+      503,
       "Empty IndexedDB config is also converted into a safe recovery page"
     );
     t.equal(scramjetLoadAttempts, 2, "Retries loading after an empty config");
@@ -584,7 +584,8 @@ test("v8.0: /mgg-games/ direct mirror, broken CNAME healing, binary WISP server 
       "SW heals broken pijgalk.desarrollos-lowcost.com /scramjet/ request with 302 redirect"
     );
 
-    // b) Thrown Scramjet error on YouTube navigation returns 200 Smart Recovery HTML instead of rejecting!
+    // b) Thrown Scramjet error on YouTube navigation returns a 503 Smart
+    // Recovery page (rendered by the browser) instead of rejecting!
     nextScramjetBehavior = "throw";
     respondedPromise = null;
     fetchListener({
@@ -610,8 +611,8 @@ test("v8.0: /mgg-games/ direct mirror, broken CNAME healing, binary WISP server 
     var ytRecRes = await respondedPromise;
     t.equal(
       ytRecRes.status,
-      200,
-      "SW catches YouTube Scramjet rejection and returns 200 recovery page (prevents Chrome ERR_FAILED)"
+      503,
+      "SW catches YouTube Scramjet rejection and returns a 503 recovery page (prevents Chrome ERR_FAILED)"
     );
     var ytRecHtml = await ytRecRes.text();
     t.match(
@@ -673,8 +674,8 @@ test("v8.0: /mgg-games/ direct mirror, broken CNAME healing, binary WISP server 
     var err52Res = await respondedPromise;
     t.equal(
       err52Res.status,
-      200,
-      "SW intercepts Scramjet 500 error code 52 page and returns 200 Smart Recovery card"
+      503,
+      "SW intercepts Scramjet 500 error code 52 page and returns a 503 Smart Recovery card"
     );
 
     nextScramjetBehavior = "encoded-error";

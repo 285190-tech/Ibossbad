@@ -1,4 +1,4 @@
-# Ibossbad v9.0 — Scramjet + WISP v1/v2 Stealth Browser, Cine-Cloud OS, Arcade Mirror & Admin Suite
+# Ibossbad v9.1 — Scramjet + WISP v1/v2 Stealth Browser, Cine-Cloud OS, Arcade Mirror & Admin Suite
 
 Ibossbad is a self-hosted stealth web browser, cloud gaming & media hub, productivity workspace, and multi-engine proxy combining **Mercury Workshop's Scramjet Service-Worker Engine**, **Protocol-Smart BareMux WASM TLS (`Libcurl` for WISP v1 + `Epoxy` for WISP v2)**, **GUST SW-Free Blob WISP Fallback**, and an **Acorn AST Server Stream Engine (`/proxy/`)** with **In-Memory Brotli/Gzip WASM Caching**, a **120 MB Normalized SW Asset Cache**, **200+ Direct-Mirrored HTML5/WebGL/Flash Games**, **106 AAA PC Cloud Games (`iboss://cinecloud`)**, **EmulatorJS Isolated Retro Lab**, **Focus & Study Launchpad (`iboss://launchpad`)**, and a full **`iboss://admin` Command Center**.
 
@@ -56,15 +56,18 @@ Configure production credentials via environment variables (never commit live se
 | `PROXY_PASSCODE`    | Site access gate passcode (set empty string `""` to disable the passcode gate). Note: the variable is `PROXY_PASSCODE`, **not** `PASSCODE` |
 | `DISABLE_PASSCODE`  | Set to `true` to disable the passcode gate outright (equivalent to an empty `PROXY_PASSCODE`) |
 | `REQUIRE_AUTH`      | Set to `false` to allow unauthenticated proxy use (the gate still applies to admin routes) |
-| `ADMIN_PASSWORD`    | Administrator password for `iboss://admin` and Admin Gate recovery. Defaults to a built-in value; cloud admin-state sync is disabled until you set a non-default password |
+| `ADMIN_PASSWORD`    | Administrator password for `iboss://admin` and Admin Gate recovery. Defaults to a built-in value; cloud admin-state sync is disabled until you set a non-default password. Use at least 12 characters: with `NODE_ENV=production` the server refuses to start on a shorter one (`IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD=1` overrides this for local testing) |
 | `SESSION_SECRET`    | HMAC secret used to sign session and admin cookies. If unset, a random per-process secret is generated and all cookies are invalidated on restart |
 | `TRUSTED_PROXIES`   | Comma-separated IPs/CIDRs of reverse proxies in front of the app. `X-Forwarded-For`/`CF-Connecting-IP`/`X-Real-IP` are honored only from these peers (default: loopback only), so clients cannot spoof their IP to evade bans or rate limits |
 | `PROXY_PREFIX`      | URL prefix for the legacy `/proxy/` stream route (default `/proxy/`)                    |
+| `PROXY_UPSTREAM_TIMEOUT_MS` | How long the proxy waits for an origin's response headers before aborting (default `120000`; `0` disables). Established streams such as SSE or large downloads are never cut off |
 | `PROXY_HOST`        | Optional override for the host used when building proxied redirects                     |
 | `PROXY_STRICT_SSL`  | Verifies origin TLS certificates on the legacy `/proxy/` route by default; set to `false` only when intentionally accepting invalid certificates |
 | `PROXY_CONTENT_ORIGIN` | Optional separate origin (e.g. `https://content.example.com`) that serves legacy `/proxy/` Stream content, isolating proxied-site JavaScript from the shell/API origin. See [`docs/security-audit-notes.md`](docs/security-audit-notes.md) |
 | `WISP_STREAM_LIMIT_TOTAL` | Maximum open streams per Wisp WebSocket (default: 256; must be a positive integer) |
 | `WISP_STREAM_LIMIT_PER_HOST` | Maximum open streams to one host per Wisp WebSocket (default: 64; must be a positive integer) |
+| `SCHEDULE_TIMEZONE` | IANA timezone for the time-of-day camouflage/lockdown schedule when the admin panel leaves the timezone field empty (default: the server's timezone). A schedule can also set its own timezone in the admin panel |
+| `INTERNET_PROBE_HOST` / `INTERNET_PROBE_PORT` | Host and port used for the once-a-minute outbound reachability probe (default `1.1.1.1:443`) |
 | `ADMIN_EMAILS`      | Optional comma-separated list of Supabase account emails granted permanent `ADMIN` role |
 | `SUPABASE_URL`      | Your own Supabase project URL for cloud accounts/sync & persistent admin store. **Off by default** — no project is baked in. Run [`supabase/schema.sql`](supabase/schema.sql) first; see [`docs/supabase-setup.md`](docs/supabase-setup.md) |
 | `SUPABASE_ANON_KEY` | Your Supabase publishable/anon key (paired with `SUPABASE_URL`)                         |

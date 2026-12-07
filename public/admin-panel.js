@@ -2,11 +2,15 @@
 
 (function (window) {
   function esc(str) {
+    // Also escape "'": several attribute values in this panel are quoted with
+    // single quotes, and an unescaped apostrophe would let admin-supplied text
+    // (chat messages, game titles, ban reasons) break out of the attribute.
     return String(str === undefined || str === null ? "" : str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function fmtTime(ts) {
@@ -21,10 +25,18 @@
   function createAdminPanel(hooks) {
     var activeTab = "overview";
     var logFilter = "";
+    // Only populated when the server reported that it cannot reach Supabase
+    // itself (sandboxed egress). In the normal case the browser never holds
+    // the admin password after the login request.
     var cachedAdminSecret = "";
     var lastSnapshot = null;
     var clientIp = "";
     var activeContainer = null;
+
+    function serverCannotReachCloud() {
+      var supa = hooks.getSupabaseConfig ? hooks.getSupabaseConfig() : null;
+      return Boolean(supa && supa.enabled && supa.serverReachable === false);
+    }
 
     async function syncDirectSupabaseIfNeeded(exportableState) {
       var supa = hooks.getSupabaseConfig ? hooks.getSupabaseConfig() : null;
@@ -33,7 +45,8 @@
         !supa.url ||
         !supa.anonKey ||
         !cachedAdminSecret ||
-        !exportableState
+        !exportableState ||
+        !serverCannotReachCloud()
       ) {
         return;
       }
@@ -54,13 +67,13 @@
     }
 
     async function apiAdmin(path, method, body) {
-      var headers = { "Content-Type": "application/json" };
-      if (cachedAdminSecret) {
-        headers["X-Admin-Password"] = cachedAdminSecret;
-      }
+      // Authenticate with the HttpOnly __ibossbad_admin cookie issued by
+      // /api/admin/login. Replaying the password in an X-Admin-Password
+      // header on every call would expose it to any script running in this
+      // origin (for example a proxied page under the default engine).
       var res = await fetch("/api/admin" + path, {
         method: method || "GET",
-        headers: headers,
+        headers: { "Content-Type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
       });
       var data = await res.json();
@@ -106,13 +119,17 @@
             errBox.classList.remove("hidden");
             return;
           }
-          cachedAdminSecret = pwd;
+          // The login response already set the HttpOnly admin cookie; the
+          // password is only kept (and used directly against Supabase) when
+          // the server reported that it cannot reach the cloud itself.
+          var sandboxedCloud = serverCannotReachCloud();
+          cachedAdminSecret = sandboxedCloud ? pwd : "";
           clientIp = d.clientIp || "";
           lastSnapshot = d.snapshot;
 
           // Pull persisted Supabase state if server was in sandboxed network mode
           var supa = hooks.getSupabaseConfig ? hooks.getSupabaseConfig() : null;
-          if (supa && supa.url && supa.anonKey) {
+          if (sandboxedCloud && supa && supa.url && supa.anonKey) {
             try {
               var loadRes = await fetch(
                 supa.url + "/rest/v1/rpc/ibossbad_admin_load",
@@ -618,7 +635,30 @@
         '>Auto-Camouflage</option><option value="lockdown"' +
         (s.config.schedule.action === "lockdown" ? " selected" : "") +
         ">Auto-Lockdown</option></select>" +
+        '<input id="schTimezone" type="text" class="field-input" list="schTimezoneList" placeholder="Timezone (e.g. America/New_York)" value="' +
+        esc(s.config.schedule.timezone || "") +
+        '" />' +
+        '<datalist id="schTimezoneList">' +
+        '<option value="America/New_York"></option>' +
+        '<option value="America/Chicago"></option>' +
+        '<option value="America/Denver"></option>' +
+        '<option value="America/Los_Angeles"></option>' +
+        '<option value="Europe/London"></option>' +
+        '<option value="UTC"></option>' +
+        "</datalist>" +
         "</div>" +
+        '<p class="settings-desc" style="margin-top:6px">Window hours are local to this timezone. ' +
+        "Currently <strong>" +
+        esc(
+          String(
+            s.config.scheduleCurrentHour === undefined
+              ? "?"
+              : s.config.scheduleCurrentHour
+          )
+        ) +
+        ":00</strong> in <strong>" +
+        esc(s.config.scheduleTimeZone || "the server timezone") +
+        "</strong>.</p>" +
         '<hr style="border:0;border-top:1px solid var(--border);margin:16px 0" />' +
         "<h4>Domain Blacklist &amp; Whitelist-Only Mode</h4>" +
         '<div class="toggle-row" style="margin-top:8px"><div><strong>Whitelist-Only Mode</strong><p class="settings-desc">When ON, users can only open domains listed in Approved Whitelist.</p></div>' +
@@ -1138,6 +1178,7 @@
               ),
               endHour: Number(container.querySelector("#schEnd").value || 15),
               action: container.querySelector("#schAction").value,
+              timezone: container.querySelector("#schTimezone").value.trim(),
             },
           });
           hooks.toast("Policies & schedule saved!");
@@ -1191,7 +1232,7 @@
             hooks.toast((r.data && r.data.error) || "Rotation failed.");
             return;
           }
-          cachedAdminSecret = newP;
+          cachedAdminSecret = serverCannotReachCloud() ? newP : "";
           hooks.toast("Admin password updated!");
         });
       }
@@ -1260,9 +1301,10 @@
           if (!txt) return;
           await fetch("/api/chat", {
             method: "POST",
+            // The admin cookie authenticates this call; sending the password
+            // header is unnecessary and would expose it to page scripts.
             headers: {
               "Content-Type": "application/json",
-              "X-Admin-Password": cachedAdminSecret,
             },
             body: JSON.stringify({ text: txt }),
           });

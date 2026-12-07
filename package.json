@@ -51,7 +51,7 @@
     "lint": "eslint .",
     "autofix": "eslint . --fix",
     "check:catalog": "node scripts/check-game-catalog.js",
-    "test-spec": "tap --disable-coverage test/*spec.js",
+    "test-spec": "tap --disable-coverage \"test/**/*spec.js\"",
     "test-perf": "node test/performance.js"
   },
   "license": "AGPL-3.0",

@@ -78,9 +78,28 @@ Current stack: ESLint `^7` with `.eslintrc.js`, `eslint-plugin-node`
 - Do not enable `--max-warnings 0` until `no-var`/`prefer-const` are clean.
 - Re-run the full suite after each step; the security specs are the contract.
 
+## 3. Test-suite hygiene
+
+- `npm run test-spec` uses the recursive, quoted glob `test/**/*spec.js` so
+  specs added in subdirectories (for example `test/routes/`, `test/lib/`) are
+  picked up without editing `package.json`.
+- `test/repo_hygiene_spec.js` guards the DX contract: readme/package version
+  consistency, the recursive glob, CI least-privilege + concurrency, and a
+  Docker build context that excludes secrets and dev-only trees.
+- `test/lib_units_spec.js` gives the small response-header middleware
+  (`content-length`, `host`, `hpkp`, `hsts`, `middleware-debugger`) direct
+  unit coverage, so extracting them during the module split is safe.
+
 ## Status
 
 - ✅ CSV export hardening (quoting + formula neutralization) — landed in 9.1.0.
 - ✅ Graceful shutdown + `startServer` export — landed in 9.1.0.
-- ⏳ Module split — scoped above, follow-up PRs.
-- ⏳ ESLint 9 / Prettier 3 migration — scoped above, follow-up PR.
+- ✅ Recursive spec discovery, repo-hygiene and middleware unit specs — landed.
+- ⏳ Module split — scoped above, follow-up PRs. Current sizes:
+  `lib/app.js` ~4,700 lines, `lib/admin-manager.js` ~2,500,
+  `public/app.js` ~5,500, `public/admin-panel.js` ~1,540.
+- ⏳ ESLint 9 / Prettier 3 migration — scoped above, follow-up PR. The
+  formatting-only `prettier --write` pass must not be mixed into a logic
+  change: Prettier 2 already disagrees with parts of `readme.md` and
+  `docs/security-audit-notes.md` (long table rows, `*emphasis*`), so running
+  it today would create a large unrelated diff.

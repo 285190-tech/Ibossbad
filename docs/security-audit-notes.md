@@ -127,3 +127,102 @@
   `ibossbad_append_access_logs` (single-row fallback for older schemas),
   cutting Supabase RPC volume and admin-secret transmissions; the queue is
   drained on graceful shutdown.
+
+## 2026-12-03 second-review remediation
+
+- **Client IP from forwarded headers.** `getClientIp` now walks
+  `X-Forwarded-For` from the right and returns the first hop that is not a
+  configured trusted proxy, because appending proxies (nginx
+  `$proxy_add_x_forwarded_for`, most L7 load balancers) leave the left-most
+  entry under the client's control. Previously a single spoofed header value
+  could dodge bans, rate limits and the admin-login lockout behind a trusted
+  proxy. Header values that are not IP literals (`__proto__`, `unknown`,
+  hostnames) are rejected instead of being used as map keys, and all
+  IP-keyed maps use null-prototype objects.
+- **CSRF on state-changing API calls.** `/api/*` now rejects unsafe methods
+  when the request carries an `Origin` that is not this app's origin, a
+  `Sec-Fetch-Site` other than `same-origin`/`none`, or `Origin: null`.
+  SameSite=Lax cookies already blocked cross-site form posts, but a sibling
+  origin on the same site (the `PROXY_CONTENT_ORIGIN` host, a page on the
+  same domain) could still drive `/api/admin/*` with the viewer's cookies.
+  Non-browser clients (no `Origin`, no `Sec-Fetch-Site`) are unaffected.
+- **Admin password policy.** Rotation and the `ADMIN_PASSWORD` environment
+  variable now require at least 12 characters; `NODE_ENV=production` refuses
+  to start with a shorter value (`IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD=1`
+  overrides this for local testing). The built-in default `ibossadmin` still
+  works for a fresh checkout, still disables cloud sync, and still prints a
+  startup warning — treat it as a development-only value.
+- **Admin panel no longer replays the password.** The browser authenticates
+  admin calls with the HttpOnly `__ibossbad_admin` cookie. The password is
+  only kept in page memory (and used directly against Supabase) when
+  `/api/status` reports `supabase.serverReachable === false`, i.e. the server
+  cannot reach the project itself. `esc()` in the panel now also escapes
+  single quotes.
+- **Supabase admin store cannot be claimed by a stranger.** The
+  `ibossbad_admin_save` / `_load` / `_rotate` RPCs refuse to run until the
+  operator seeds the single store row from the SQL Editor (see
+  `docs/supabase-setup.md` step 2b). Rotation enforces the same 12-character
+  minimum, and every table has size caps so the public anon key cannot be
+  used as free storage.
+- **Service worker.** The Smart Auto-Recovery page escapes `<`, `>` and `&`
+  in the target URL before embedding it in an inline script (a crafted
+  `/scramjet/` path could previously inject markup into the app origin), posts
+  its `postMessage` calls to the shell origin instead of `*`, and answers a
+  failed navigation with `503` instead of `200`. State-changing control
+  messages (`shield`, `reload-config`, `cache-stats`, `cache-clear`) are only
+  accepted through `postMessage` from a shell document; the BroadcastChannel,
+  which cannot identify its sender, only carries telemetry and keep-alive
+  pings. Asset caching streams bodies into Cache Storage instead of buffering
+  a 30 MB `ArrayBuffer` per download.
+- **Inline bootstrap payloads.** `lib/client-scripts.js` escapes the
+  HTML-significant characters in the `unblockerInit(...)` JSON so a proxied
+  URL containing `</script>` can never terminate the injected element.
+- **WebSocket upgrades.** An origin that refuses the upgrade (401/403/5xx)
+  now has its status relayed to the browser instead of leaving the client
+  socket hanging; a client that resets mid-handshake no longer crashes the
+  process and tears down the half-open upstream request; the handshake is
+  bounded by a 30 s timeout. HTTP proxying aborts the upstream transfer when
+  the client disappears, and waits at most 120 s for an origin's response
+  headers (`PROXY_UPSTREAM_TIMEOUT_MS`, 0 disables; established streams are
+  never cut off).
+- **Token verification.** Supabase access tokens must have an issuer equal to
+  the configured project (or its `/auth/v1`), an honored `nbf`, and an `aud`
+  of `authenticated` when present. A prefix match previously accepted
+  look-alike hosts such as `https://project.supabase.co.evil.example`.
+- **Imported admin state.** `lootlabs.linkUrl` and `discordWebhookUrl` must
+  be absolute http(s) URLs; `javascript:`/`data:` values are dropped.
+- **Cookie copying.** The redirect cookie-copy path no longer treats two
+  hosts without a public suffix (IP literals, `localhost`, internal names)
+  as "same site", and the link-rewriting regex is skipped for such targets.
+- **Chat labels.** Anonymous chat authors get a per-process HMAC pseudonym
+  instead of `User-<last IP octet>`.
+- **Scheduling.** Time-of-day camouflage/lockdown windows are evaluated in an
+  explicit IANA timezone (`schedule.timezone`, `SCHEDULE_TIMEZONE`, then the
+  server zone) and the admin panel shows the resolved zone and current hour.
+- **API error contract.** Malformed or oversized JSON on `/api/*` answers
+  `400` JSON instead of the proxy's `502` "couldn't reach that site" page;
+  an unreachable auth/cloud service answers `502` with `fallbackDirect`
+  instead of `200`.
+
+### Still open (accepted, not fixed here)
+
+- **Same-origin proxied content.** Unchanged from the note at the top of this
+  file: without `PROXY_CONTENT_ORIGIN` (Stream engine) or a separate-origin
+  Scramjet deployment, proxied page scripts share the app origin. The CSRF
+  origin check, the service-worker sender check and the admin-cookie change
+  reduce what such scripts can reach, but they are not a substitute for
+  origin isolation.
+- **Third-party WISP relays.** The built-in relay pool in
+  `public/wisp-engine.js`, `public/scramjet-engine.js` and
+  `public/server-finder.js` points at community-run servers that see the
+  user's traffic metadata and terminate TLS for the browser-to-relay hop.
+  The lists are deliberately client-side (a school filter cannot block them
+  all), are not covered by the server's domain/IP policy, and are kept
+  consistent by `test/relay_directory_spec.js`. Operators who need an
+  auditable path should self-host the relay (`/wisp/`) and remove the public
+  entries.
+- **`/api/status` and the anon key.** Authenticated sessions still receive the
+  Supabase URL and anon key because the browser fallbacks need them.
+- **`/proxy/u1_` stealth token.** Still obfuscation only.
+- **In-memory enforcement state.** Per-IP game-availability counters and
+  consumed LootLabs nonces live in process memory and reset on restart.

@@ -1,0 +1,25 @@
+# Keep the production image small and free of secrets / dev-only files.
+node_modules
+npm-debug.log*
+.git
+.github
+.gitignore
+.gitattributes
+.env
+.env.*
+!.env.example
+.tap
+.nyc_output
+coverage
+*.log
+test
+docs
+examples
+supabase
+Dockerfile
+compose.yaml
+.dockerignore
+.eslintrc.js
+CONTRIBUTING.md
+ROADMAP.md
+changelog.md

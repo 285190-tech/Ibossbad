@@ -16,9 +16,17 @@ function startServer(options) {
   var server = http.createServer(instance.app);
   instance.attachUpgrade(server);
 
+  var listening = false;
   server.on("error", function (err) {
     console.error("[ibossbad] Server error:", err.message);
     process.exitCode = 1;
+    // A listen failure (EADDRINUSE, EACCES) used to leave the process alive
+    // with no server and no signal handlers' work to do. A failure after the
+    // socket is up is logged but not fatal on its own.
+    if (!listening && require.main === module) {
+      console.error("[ibossbad] Could not start the HTTP server; exiting.");
+      process.exit(1);
+    }
   });
 
   var shuttingDown = false;
@@ -26,16 +34,29 @@ function startServer(options) {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log("[ibossbad] " + signal + " received — draining connections...");
-    // Disconnect live relay tunnels, stop background timers, and flush
-    // queued cloud logs first so deploys don't drop state silently.
+    // Stop accepting new connections first so nothing queues more work while
+    // the instance drains, then wait for *both* the socket drain and the
+    // instance flush (relay tunnels, background timers, queued cloud logs)
+    // before exiting.
+    var serverClosed = false;
+    var instanceDrained = false;
+    function maybeExit() {
+      if (!serverClosed || !instanceDrained) return;
+      console.log("[ibossbad] Shutdown complete.");
+      process.exit(0);
+    }
+    server.close(function () {
+      serverClosed = true;
+      maybeExit();
+    });
     instance.shutdown(function () {
-      server.close(function () {
-        console.log("[ibossbad] Shutdown complete.");
-        process.exit(0);
-      });
+      instanceDrained = true;
+      // Idle keep-alive sockets would otherwise hold the close() callback
+      // open until the forced-exit timer fires.
       if (typeof server.closeIdleConnections === "function") {
         server.closeIdleConnections();
       }
+      maybeExit();
     });
     // Hard exit if connections refuse to drain (keep-alive clients, etc.).
     var force = setTimeout(function () {
@@ -52,6 +73,7 @@ function startServer(options) {
   });
 
   server.listen(port, bindHost, function () {
+    listening = true;
     console.log(
       "Ibossbad proxy server live on http://" + bindHost + ":" + port
     );
