@@ -53,6 +53,19 @@ suites and developer-experience cleanups.
 - Schedule windows are evaluated in an explicit timezone.
 - `server.js` exits on a failed listen and waits for both the socket drain
   and the instance flush before exiting.
+- Streaming HTML rewriters (`lib/meta-robots.js`, `lib/client-scripts.js`,
+  `lib/cookies.js`, `lib/charsets.js` MetaCharsetReplacerStream) no longer
+  corrupt multi-byte UTF-8 characters that span chunk boundaries; they carry
+  incomplete sequences through `string_decoder.StringDecoder` instead of
+  `chunk.toString()`. The client-script snippet is now also buffered until
+  the `<head>`/`<body>` marker is seen (bounded at 64 KB), so a marker split
+  across chunks no longer drops `unblockerInit`, and `</HEAD>` in any case
+  gets the NOINDEX meta.
+- `server.js` validates `PORT` (decimal integer, 1–65535) and exits with a
+  clear error instead of crashing with a bare `ERR_SOCKET_BAD_PORT` stack
+  when `PORT` is set to garbage such as `abc` or `0x50`.
+- `lib/referer.js` no longer crashes when constructed without a config
+  (the prefix defaults to `/proxy/`, matching `redirects.js`).
 
 ### Added
 - Regression suites: `review_security_fixes_spec.js`, `relay_directory_spec.js`,
@@ -62,8 +75,24 @@ suites and developer-experience cleanups.
   when unbanning.
 - `.dockerignore`; CI `permissions` + `concurrency`; recursive `test-spec`
   glob; readme/package version consistency check.
+- `test/stream_utf8_spec.js`: regression coverage for split multi-byte
+  characters and split marker tags in the rewriting streams, standalone
+  referer construction, and `lib/resolve-port.js` validation.
+- `npm run start:env` (`node --env-file=.env server.js`) and a readme note
+  that `npm start` does not read `.env`.
+- `.nvmrc` (Node 22, matching the Docker image).
+- CI job timeout (20 minutes) and npm dependency caching in
+  `.github/workflows/node.js.yml`.
 
 ### Changed
+- `nodemon` 2 → 3.1.14 (drops the vulnerable `simple-update-notifier` 1.x /
+  `semver@7.0.0` chain; 4 high-severity dev advisories down to 1 — the
+  remaining `tar` advisory has no fix compatible with `pacote`/`node-gyp`'s
+  declared `^7` ranges, and our audit gate only covers production deps,
+  which are clean). ESLint 9 migration stays scoped as its own follow-up PR
+  per `docs/maintainability.md`.
+- `package.json` `files` now includes `scripts/` so the published package
+  can run `npm run check:catalog`.
 - Cloud admin-state writes are debounced (leading + trailing edge) instead of
   one full-state RPC per chat message, vote, or key redemption.
 - Ban lookups use an exact-address index plus a pattern list; traffic-bucket

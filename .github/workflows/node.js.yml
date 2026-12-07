@@ -18,6 +18,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # A hung run should fail fast instead of burning the default 6-hour limit.
+    timeout-minutes: 20
 
     strategy:
       matrix:
@@ -29,6 +31,8 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
+        # Cache npm's dependency cache between runs; package-lock.json is the key.
+        cache: npm
     - run: npm ci
     - run: npm run build --if-present
     - name: Production dependency audit gate

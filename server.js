@@ -6,10 +6,14 @@
 
 var http = require("http");
 var createApp = require("./lib/app.js");
+var resolvePort = require("./lib/resolve-port.js");
 
 function startServer(options) {
   options = options || {};
-  var port = Number(options.port || process.env.PORT || 8080);
+  var port = resolvePort(
+    options.port !== undefined ? options.port : process.env.PORT,
+    options.defaultPort !== undefined ? options.defaultPort : 8080
+  );
   var bindHost = options.bindHost || "0.0.0.0";
 
   var instance = createApp(options);
@@ -86,7 +90,12 @@ function startServer(options) {
 }
 
 if (require.main === module) {
-  startServer();
+  try {
+    startServer();
+  } catch (err) {
+    console.error("[ibossbad] " + err.message);
+    process.exit(1);
+  }
 }
 
 module.exports = startServer;

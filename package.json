@@ -39,13 +39,14 @@
     "hyperquest": "^2.1.3",
     "jsdom": "^20.0.3",
     "math-helpers": "~0.1.0",
-    "nodemon": "^2.0.2",
+    "nodemon": "^3.1.14",
     "prettier": "2.2.1",
     "tap": "^21.8.1",
     "ws": "^8.23.1"
   },
   "scripts": {
     "start": "node server.js",
+    "start:env": "node --env-file=.env server.js",
     "watch": "nodemon --watch lib --watch test --watch server.js --watch scripts --ignore examples --ignore public/assets --ext js,json --exec \"npm run lint && npm run test-spec\"",
     "test": "npm run lint && npm run check:catalog && npm run test-spec",
     "lint": "eslint .",
@@ -60,6 +61,7 @@
     "lib/",
     "public/",
     "server.js",
+    "scripts/",
     "examples/"
   ],
   "overrides": {
