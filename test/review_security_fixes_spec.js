@@ -357,6 +357,13 @@ tap.test("admin password policy", function (t) {
       /shorter than 12 characters/,
       "production refuses to boot with a short ADMIN_PASSWORD"
     );
+    t.throws(
+      function () {
+        createAdminManager({ adminPassword: "ibossadmin" });
+      },
+      /built-in default/,
+      "production refuses to boot with the publicly known default password"
+    );
     t.doesNotThrow(function () {
       createAdminManager({ adminPassword: "production-grade-secret" });
     }, "a strong password boots in production");
