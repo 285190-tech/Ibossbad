@@ -2,6 +2,15 @@
 
 const ytdl = require("ytdl-core");
 
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // handles youtube video pages and replaces them with a custom page that just streams the video
 function processRequest(data) {
   const { hostname, pathname } = new URL(data.url);
@@ -17,27 +26,38 @@ function processRequest(data) {
         // only use formats with combined audio and video (note these tend to be lower resolution)
         const formats = ytdl.filterFormats(info.formats, "audioandvideo");
 
-        const thumb = info.videoDetails.thumbnails.pop();
+        const thumbs = Array.isArray(info.videoDetails.thumbnails)
+          ? info.videoDetails.thumbnails
+          : [];
+        const thumb = thumbs.length ? thumbs[thumbs.length - 1] : null;
+        const safeTitle = escapeHtml(info.videoDetails.title);
+        const safePoster =
+          thumb && thumb.url ? ` poster="${escapeHtml(thumb.url)}"` : "";
+        const safeDescription = escapeHtml(
+          info.videoDetails.description || ""
+        ).replace(/\n/g, "\n<br>");
 
         res.end(
           `<!DOCTYPE html>
 <head>
-<title>${info.videoDetails.title}</title>
+<title>${safeTitle}</title>
 <meta name="ROBOTS" content="NOINDEX, NOFOLLOW"/>
 </head>
 <body>
-<h1>${info.videoDetails.title}</h1>
-<video controls poster="${thumb.url}" style="width: 100%">
+<h1>${safeTitle}</h1>
+<video controls${safePoster} style="width: 100%">
 ${formats
   .map(
     (format) =>
-      `  <source type="${format.mimeType
-        .split(";")
-        .shift()}" src="/proxy/${format.url.replace(/&/g, "&amp;")}">`
+      `  <source type="${escapeHtml(
+        String(format.mimeType || "")
+          .split(";")
+          .shift()
+      )}" src="/proxy/${escapeHtml(format.url)}">`
   )
   .join("\n")}
 </video>
-<p>${info.videoDetails.description.replace(/[\n]/g, "\n<br>")}</p>
+<p>${safeDescription}</p>
 </body>
 </html>
 `

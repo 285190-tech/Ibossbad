@@ -97,3 +97,8 @@ unless the account already has a VIP/MOD/ADMIN role.
   server cannot reach the project.
 - Row-level security on `ibossbad_user_data` is what keeps accounts isolated.
   Do not disable it or add permissive policies.
+- Requests proxied through `/api/user-data` are subject to the Express JSON
+  body limit (`512kb` in `lib/app.js`). The `ibossbad_user_data` table caps
+  `game_saves` at `4 MB` (`pg_column_size(game_saves) <= 4194304`) to support
+  larger saves written directly to Supabase when the client fallback is used;
+  saves sent through `/api/user-data` must stay under `512kb`.

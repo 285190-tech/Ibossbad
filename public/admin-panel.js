@@ -600,8 +600,10 @@
           ? 0
           : Number(s.config.rateLimitPerMin || 240)) +
         '" /></div>' +
-        '<div><label class="field-label">Brute-Force Max Failed Logins</label><input id="polBfAttempts" type="number" class="field-input" value="' +
-        Number(s.config.bruteForceMaxAttempts || 8) +
+        '<div><label class="field-label">Brute-Force Max Failed Logins (0 = disabled)</label><input id="polBfAttempts" type="number" min="0" class="field-input" value="' +
+        (s.config.bruteForceMaxAttempts === 0
+          ? 0
+          : Number(s.config.bruteForceMaxAttempts || 8)) +
         '" /></div>' +
         '<div><label class="field-label">Brute-Force Ban Minutes</label><input id="polBfMins" type="number" class="field-input" value="' +
         Number(s.config.bruteForceBanMinutes || 15) +
@@ -1153,17 +1155,18 @@
             })
             .filter(Boolean);
 
+          function numInput(selector, fallback) {
+            var rawVal = container.querySelector(selector).value.trim();
+            if (rawVal === "") return fallback;
+            var parsedVal = Number(rawVal);
+            return isFinite(parsedVal) ? parsedVal : fallback;
+          }
+
           await apiAdmin("/config", "PUT", {
             passcode: container.querySelector("#polPasscode").value,
-            rateLimitPerMin: Number(
-              container.querySelector("#polRateLimit").value || 240
-            ),
-            bruteForceMaxAttempts: Number(
-              container.querySelector("#polBfAttempts").value || 8
-            ),
-            bruteForceBanMinutes: Number(
-              container.querySelector("#polBfMins").value || 15
-            ),
+            rateLimitPerMin: numInput("#polRateLimit", 240),
+            bruteForceMaxAttempts: numInput("#polBfAttempts", 8),
+            bruteForceBanMinutes: numInput("#polBfMins", 15),
             banPageMessage: container.querySelector("#polBanMsg").value,
             lockdownMessage: container.querySelector("#polLockMsg").value,
             discordWebhookUrl: container.querySelector("#polDiscordHook").value,
@@ -1173,10 +1176,8 @@
             domainWhitelist: wl,
             schedule: {
               enabled: container.querySelector("#schEnabled").value === "on",
-              startHour: Number(
-                container.querySelector("#schStart").value || 8
-              ),
-              endHour: Number(container.querySelector("#schEnd").value || 15),
+              startHour: numInput("#schStart", 8),
+              endHour: numInput("#schEnd", 15),
               action: container.querySelector("#schAction").value,
               timezone: container.querySelector("#schTimezone").value.trim(),
             },

@@ -69,11 +69,20 @@ function startServer(options) {
     }, 10000);
     if (force.unref) force.unref();
   }
-  process.on("SIGTERM", function () {
+  var onSigterm = function () {
     shutdown("SIGTERM");
-  });
-  process.on("SIGINT", function () {
+  };
+  var onSigint = function () {
     shutdown("SIGINT");
+  };
+  process.on("SIGTERM", onSigterm);
+  process.on("SIGINT", onSigint);
+  server.on("close", function () {
+    process.removeListener("SIGTERM", onSigterm);
+    process.removeListener("SIGINT", onSigint);
+    if (!shuttingDown && instance.shutdown) {
+      instance.shutdown();
+    }
   });
 
   server.listen(port, bindHost, function () {

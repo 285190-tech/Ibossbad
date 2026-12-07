@@ -4353,11 +4353,11 @@
           '" data-cmd-idx="' +
           idx +
           '"><div class="cmd-row-left"><strong>' +
-          String(it.title).replace(/</g, "&lt;") +
+          escapeChatHtml(it.title) +
           '</strong><span class="cmd-row-desc">' +
-          String(it.desc || "").replace(/</g, "&lt;") +
+          escapeChatHtml(it.desc || "") +
           '</span></div><span class="omni-tag">' +
-          it.badge +
+          escapeChatHtml(it.badge || "") +
           "</span></button>"
       )
       .join("");
@@ -5252,7 +5252,7 @@
           state.settings.proxyEngine === "scramjet" && scramjetEngine
             ? scramjetEngine.encodeUrl(tab.url)
             : buildProxiedPath(tab.url);
-        window.open(directHref, "_blank");
+        window.open(directHref, "_blank", "noopener");
       } else {
         showToast("Open an external site first to pop it out.");
       }

@@ -283,12 +283,16 @@ set search_path = public, extensions
 as $$
 declare
   v_hash text := public.ibossbad_hash_secret(p_secret);
-  v_count integer;
+  v_entries jsonb := coalesce(p_entries, '[]'::jsonb);
 begin
   if not exists (
     select 1 from public.ibossbad_admin_state where id = 1 and secret_hash = v_hash
   ) then
     raise exception 'invalid admin secret';
+  end if;
+
+  if jsonb_typeof(v_entries) <> 'array' then
+    raise exception 'p_entries must be a JSON array';
   end if;
 
   -- Values are truncated to the column caps rather than rejected, so one
@@ -303,7 +307,8 @@ begin
     left(e->>'engine', 32),
     left(e->>'target_url', 2048),
     left(e->>'domain', 255)
-  from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) as e;
+  from jsonb_array_elements(v_entries) as e
+  limit 500;
 
   -- Keep the log bounded per instance.
   delete from public.ibossbad_access_logs
@@ -312,7 +317,6 @@ begin
       select max(id) - 5000 from public.ibossbad_access_logs where secret_hash = v_hash
     );
 
-  get diagnostics v_count = row_count;
   return jsonb_build_object('ok', true);
 end;
 $$;

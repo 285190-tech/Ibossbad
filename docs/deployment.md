@@ -62,7 +62,8 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/opt/ibossbad
+# No ReadWritePaths needed: the server holds runtime state in memory (and
+# optionally in Supabase) without writing to the local filesystem.
 
 [Install]
 WantedBy=multi-user.target
