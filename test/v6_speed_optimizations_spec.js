@@ -355,7 +355,8 @@ test("v6.0 Speed Suite: production static cache avoids repeat filesystem metadat
 
   var instance = createApp({
     passcode: "ibossbad",
-    adminPassword: "admin",
+    // Production mode rejects admin passwords shorter than 12 characters.
+    adminPassword: "v6-production-admin-secret",
     autoLoadSupabase: false,
     skipInternetProbe: true,
   });

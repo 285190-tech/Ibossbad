@@ -241,6 +241,21 @@
         ? new BroadcastChannel("ibossbad-sw-channel")
         : null;
 
+    // State-changing worker commands must go through postMessage so the
+    // service worker can verify the sender is the shell document; the
+    // BroadcastChannel is only used for telemetry and keep-alive pings.
+    function postSwControl(message) {
+      var controller =
+        navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!controller) return false;
+      try {
+        controller.postMessage(message);
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
     function forwardRequestEntry(d) {
       if (!d || typeof cb.onRequestLog !== "function") return;
       cb.onRequestLog({
@@ -370,9 +385,7 @@
         });
       }
 
-      if (swChannel) {
-        swChannel.postMessage({ type: "shield", enabled: shieldEnabled });
-      }
+      postSwControl({ type: "shield", enabled: shieldEnabled });
       ensureSwKeepAliveStarted();
     }
 
@@ -848,7 +861,7 @@
 
     function getCacheStats() {
       return new Promise(function (resolve) {
-        if (!swChannel) {
+        if (!postSwControl({ type: "cache-stats" })) {
           resolve(null);
           return;
         }
@@ -864,13 +877,12 @@
           clearTimeout(timer);
           resolve(stats);
         });
-        swChannel.postMessage({ type: "cache-stats" });
       });
     }
 
     function clearAssetCache() {
       return new Promise(function (resolve) {
-        if (!swChannel) {
+        if (!postSwControl({ type: "cache-clear" })) {
           resolve(null);
           return;
         }
@@ -886,7 +898,6 @@
           clearTimeout(timer);
           resolve(stats);
         });
-        swChannel.postMessage({ type: "cache-clear" });
       });
     }
 
@@ -956,9 +967,7 @@
         }
         if (cfg.shieldEnabled !== undefined) {
           shieldEnabled = Boolean(cfg.shieldEnabled);
-          if (swChannel) {
-            swChannel.postMessage({ type: "shield", enabled: shieldEnabled });
-          }
+          postSwControl({ type: "shield", enabled: shieldEnabled });
         }
         if (needRebind && bareConnection) {
           activeWispUrl = null;

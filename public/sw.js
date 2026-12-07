@@ -17,7 +17,10 @@ const CORE_PRECACHE_URLS = [
   "/baremux/index.js",
 ];
 
-// O(1) domain suffix Set covering 260+ ad, tracker, telemetry & crash-reporting hosts
+// O(1) domain suffix Set covering 230+ ad, tracker, telemetry & crash-reporting hosts.
+// Entries are matched against the lower-cased request hostname by suffix, so
+// the list must stay free of duplicates, of paths (a hostname never contains
+// "/") and of subdomains that a listed parent already covers.
 const AD_BLOCK_DOMAINS = [
   "doubleclick.net",
   "googlesyndication.com",
@@ -25,12 +28,10 @@ const AD_BLOCK_DOMAINS = [
   "google-analytics.com",
   "googletagmanager.com",
   "googletagservices.com",
-  "pagead2.googlesyndication.com",
   "adservice.google.com",
   "2mdn.net",
   "adnxs.com",
   "adsrvr.org",
-  "criteo.com",
   "criteo.net",
   "taboola.com",
   "outbrain.com",
@@ -52,7 +53,6 @@ const AD_BLOCK_DOMAINS = [
   "trafficjunky.net",
   "revcontent.com",
   "mgid.com",
-  "zemanta.com",
   "teads.tv",
   "sharethrough.com",
   "triplelift.com",
@@ -67,8 +67,6 @@ const AD_BLOCK_DOMAINS = [
   "amazon-adsystem.com",
   "media.net",
   "yieldmo.com",
-  "gumgum.com",
-  "kargo.com",
   "spotxchange.com",
   "spotx.tv",
   "springserve.com",
@@ -176,9 +174,7 @@ const AD_BLOCK_DOMAINS = [
   "trackjs.com",
   "sentry-cdn.com",
   "ingest.sentry.io",
-  "o0.ingest.sentry.io",
   "braze.com",
-  "iad-01.braze.com",
   "clevertap.com",
   "onesignal.com",
   "leanplum.com",
@@ -195,7 +191,6 @@ const AD_BLOCK_DOMAINS = [
   "connect.facebook.net",
   "analytics.tiktok.com",
   "ads-twitter.com",
-  "static.ads-twitter.com",
   "t.co",
   "tr.snapchat.com",
   "sc-static.net",
@@ -204,7 +199,6 @@ const AD_BLOCK_DOMAINS = [
   "snap.licdn.com",
   "bat.bing.com",
   "clarity.bing.com",
-  "yandex.ru/metrika",
   "mc.yandex.ru",
   "hm.baidu.com",
   "cnzz.com",
@@ -225,19 +219,14 @@ const AD_BLOCK_DOMAINS = [
   "sail-horizon.com",
   "liadm.com",
   "intentiq.com",
-  "criteo.com",
   "rtbhouse.com",
   "creativecdn.com",
   "adroll.com",
-  "d.adroll.com",
   "perfectaudience.com",
   "steelhousemedia.com",
   "simpli.fi",
-  "zemanta.com",
   "bidr.io",
   "beeswax.com",
-  "gumgum.com",
-  "kargo.com",
   "undertone.com",
   "conversantmedia.com",
   "dotomi.com",
@@ -246,7 +235,7 @@ const AD_BLOCK_DOMAINS = [
   "districtm.io",
   "sonobi.com",
   "unrulymedia.com",
-  "Tremorhub.com".toLowerCase(),
+  "tremorhub.com",
   "telaria.com",
   "freewheel.tv",
   "fwmrm.net",
@@ -258,7 +247,7 @@ const AD_BLOCK_DOMAINS = [
   "seedtag.com",
   "missena.io",
   "optad360.io",
-  "Clickagy.com".toLowerCase(),
+  "clickagy.com",
   "pushcrew.com",
   "pushengage.com",
   "izooto.com",
@@ -501,17 +490,53 @@ function handleControlMessage(data, replyFn) {
   }
 }
 
+// Control commands that change worker state (ad shield, cache eviction,
+// config reload). A BroadcastChannel message carries no verifiable sender, so
+// any script running on this origin - including a proxied page when
+// PROXY_CONTENT_ORIGIN is not configured - could post to it. These commands
+// are therefore only accepted through postMessage, where ev.source identifies
+// the sending client and can be checked against the shell's URL space.
+const CONTROL_MESSAGE_TYPES = new Set([
+  "shield",
+  "reload-config",
+  "cache-stats",
+  "cache-clear",
+]);
+
+function isShellClient(client) {
+  if (!client || typeof client.url !== "string") return false;
+  try {
+    const u = new URL(client.url);
+    if (u.origin !== self.location.origin) return false;
+    const p = u.pathname;
+    return p === "/" || p === "/index.html" || p.indexOf("/ui/") === 0;
+  } catch (_e) {
+    return false;
+  }
+}
+
 if (telemetryChannel) {
   telemetryChannel.addEventListener("message", function (ev) {
-    handleControlMessage(ev.data, function (msg) {
-      telemetryChannel.postMessage(msg);
-    });
+    // Read-only keep-alive pings only; see CONTROL_MESSAGE_TYPES above.
+    if (ev.data && ev.data.type === "ping") {
+      handleControlMessage(ev.data, function (msg) {
+        telemetryChannel.postMessage(msg);
+      });
+    }
   });
 }
 
 self.addEventListener("message", function (ev) {
   if (ev.data && ev.data.scramjet$type === "loadConfig") {
     configGeneration++;
+  }
+  if (
+    ev.data &&
+    CONTROL_MESSAGE_TYPES.has(ev.data.type) &&
+    !isShellClient(ev.source)
+  ) {
+    // Ignore: the sender is not the shell document.
+    return;
   }
   handleControlMessage(ev.data, function (msg) {
     if (ev.source && typeof ev.source.postMessage === "function") {
@@ -675,19 +700,18 @@ async function storeInAssetCache(cacheKey, respClone) {
     const declaredLen = Number(respClone.headers.get("content-length") || 0);
     if (declaredLen > MAX_SINGLE_ASSET_BYTES) return;
 
-    const buf = await respClone.arrayBuffer();
-    const byteLen = buf.byteLength;
-    if (byteLen === 0 || byteLen > MAX_SINGLE_ASSET_BYTES) return;
-
     const cache = await openAssetCache();
 
+    // Reserve room in the LRU ledger before writing. For declared lengths
+    // this is exact; for chunked responses the size is only known after the
+    // body has been read, so the buffered path below corrects the ledger.
     if (lruByteMap.has(cacheKey)) {
       totalCachedBytes -= lruByteMap.get(cacheKey) || 0;
       lruByteMap.delete(cacheKey);
     }
 
     while (
-      totalCachedBytes + byteLen > MAX_TOTAL_CACHE_BYTES &&
+      totalCachedBytes + declaredLen > MAX_TOTAL_CACHE_BYTES &&
       lruByteMap.size > 0
     ) {
       const oldestKey = lruByteMap.keys().next().value;
@@ -699,16 +723,81 @@ async function storeInAssetCache(cacheKey, respClone) {
     }
 
     const headers = new Headers(respClone.headers);
+    let byteLen = declaredLen;
+    let body;
+    let sourceReader = null;
+
+    if (
+      declaredLen > 0 &&
+      respClone.body &&
+      typeof self.TransformStream === "function"
+    ) {
+      // Stream the body straight into the Cache Storage entry instead of
+      // materializing a 30 MB ArrayBuffer per asset: several game downloads
+      // in flight used to add up to hundreds of megabytes of worker memory.
+      let seen = 0;
+      const counter = new self.TransformStream({
+        transform: function (chunk, controller) {
+          seen += chunk.byteLength;
+          if (seen > MAX_SINGLE_ASSET_BYTES) {
+            controller.error(new Error("asset exceeds the per-asset limit"));
+            return;
+          }
+          controller.enqueue(chunk);
+        },
+      });
+      // Pump by hand rather than with pipeTo(): the reader is kept so the
+      // source can be cancelled when the cache write fails. Otherwise the
+      // unconsumed clone branch keeps buffering the rest of the body in
+      // memory, which is the very thing this path exists to avoid.
+      const writer = counter.writable.getWriter();
+      sourceReader = respClone.body.getReader();
+      const reader = sourceReader;
+      (async function pump() {
+        try {
+          for (;;) {
+            const next = await reader.read();
+            if (next.done) break;
+            await writer.write(next.value);
+          }
+          await writer.close();
+        } catch (err) {
+          try {
+            await reader.cancel(err);
+          } catch (_e) {}
+          try {
+            await writer.abort(err);
+          } catch (_e) {}
+        }
+      })();
+      body = counter.readable;
+    } else {
+      const buf = await respClone.arrayBuffer();
+      byteLen = buf.byteLength;
+      if (byteLen === 0 || byteLen > MAX_SINGLE_ASSET_BYTES) return;
+      body = buf;
+    }
+
     headers.set("x-iboss-bytes", String(byteLen));
-    const storedResponse = new Response(buf, {
+    const storedResponse = new Response(body, {
       status: respClone.status,
       statusText: respClone.statusText,
       headers: headers,
     });
 
-    await cache.put(cacheKey, storedResponse);
-    lruByteMap.set(cacheKey, byteLen);
-    totalCachedBytes += byteLen;
+    try {
+      await cache.put(cacheKey, storedResponse);
+      lruByteMap.set(cacheKey, byteLen);
+      totalCachedBytes += byteLen;
+    } finally {
+      // Cancelling a reader that already reached the end is a no-op; on a
+      // failed write it stops the download instead of buffering it.
+      if (sourceReader) {
+        try {
+          sourceReader.cancel();
+        } catch (_e) {}
+      }
+    }
   } catch (_e) {}
 }
 
@@ -741,6 +830,22 @@ function escapeRecoveryHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+// JSON.stringify does not escape "<", ">" or "&", so embedding its output in
+// an inline <script> lets a crafted target URL (decoded from the /scramjet/
+// path) close the script element and inject arbitrary markup into the app
+// origin. Escape the characters that matter for HTML script-data parsing and
+// for JS line/paragraph separators.
+function jsonForInlineScript(value) {
+  return JSON.stringify(
+    String(value === undefined || value === null ? "" : value)
+  )
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 // Scramjet 1.1 puts its error trace in a URL-encoded data script, not in a
@@ -827,29 +932,36 @@ function buildSmartRecoveryResponse(targetUrl, rawError) {
     "</div></div><script>" +
     "(function(){" +
     "var target=" +
-    JSON.stringify(safeUrl) +
+    jsonForInlineScript(safeUrl) +
     ";" +
     "var httpsUrl=" +
-    JSON.stringify(httpsCandidate) +
+    jsonForInlineScript(httpsCandidate) +
     ";" +
+    "var shellOrigin=window.location.origin;" +
     "document.getElementById('btnSimpleRetry').onclick=function(){location.reload();};" +
     "document.getElementById('btnSwitchRetry').onclick=function(){" +
     "var b=this;b.disabled=true;b.textContent='⏳ Switching server...';" +
-    "if(window.parent&&window.parent!==window){window.parent.postMessage({type:'iboss:failover-retry',url:target},'*');}" +
+    "if(window.parent&&window.parent!==window){window.parent.postMessage({type:'iboss:failover-retry',url:target},shellOrigin);}" +
     "else{location.reload();}" +
     "};" +
     "var hb=document.getElementById('btnHttpsRetry');" +
-    "if(hb){hb.onclick=function(){if(window.parent&&window.parent!==window){window.parent.postMessage({type:'iboss:navigate-active',url:httpsUrl},'*');}else{location.href='/proxy/'+httpsUrl;}};}" +
+    "if(hb){hb.onclick=function(){if(window.parent&&window.parent!==window){window.parent.postMessage({type:'iboss:navigate-active',url:httpsUrl},shellOrigin);}else{location.href='/proxy/'+httpsUrl;}};}" +
     "var yb=document.getElementById('btnYtMedia');" +
-    "if(yb){yb.onclick=function(){if(window.parent&&window.parent!==window){window.parent.postMessage({type:'iboss:navigate-active',url:'iboss://media'},'*');}};}" +
+    "if(yb){yb.onclick=function(){if(window.parent&&window.parent!==window){window.parent.postMessage({type:'iboss:navigate-active',url:'iboss://media'},shellOrigin);}};}" +
     "})();" +
     "</script></body></html>";
 
   return new Response(html, {
-    status: 200,
+    // A real failure status: browsers still render the body of a 5xx
+    // navigation, but nothing downstream (caches, page scripts, monitoring)
+    // can mistake a recovery page for a successful load. The body is the
+    // actionable part, so 503 + Retry-After is the closest honest answer.
+    status: 503,
+    statusText: "Upstream Unavailable",
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
+      "Retry-After": "5",
     },
   });
 }

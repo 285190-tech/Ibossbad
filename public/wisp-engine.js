@@ -1,6 +1,9 @@
 "use strict";
 
 (function (window) {
+  // WISP v1 relays only (the Stream engine has no v2/epoxy path). Must stay in
+  // sync with the non-v2 entries of scramjet-engine.js and server-finder.js;
+  // test/relay_directory_spec.js enforces that.
   var DEFAULT_PUBLIC_RELAYS = [
     { url: "wss://definitelyscience.com/wisp/", label: "DefinitelyScience" },
     { url: "wss://mages.io/wisp/", label: "Mages" },
@@ -10,6 +13,7 @@
     { url: "wss://anura.pro/", label: "Anura" },
     { url: "wss://nebulaproxy.io/wisp/", label: "Nebula" },
     { url: "wss://wisp.rhw.one/", label: "RHW" },
+    { url: "wss://pgis-wisp.joytree.site/", label: "PGIS" },
   ];
 
   var AD_BLOCK_SET = new Set([

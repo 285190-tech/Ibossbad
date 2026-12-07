@@ -5,6 +5,16 @@ on:
     branches: [ master ]
   pull_request:
 
+# The workflow only needs to read the repository.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the in-flight run instead of queueing
+# behind it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest

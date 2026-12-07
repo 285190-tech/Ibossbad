@@ -332,11 +332,25 @@
       const script = document.createElement("script");
       script.async = !ordered;
       script.src = src;
-      script.onload = () => resolve();
-      script.onerror = () => {
+      // A request that hangs (captive portal, blocked CDN) must not leave the
+      // feature that awaits this module stuck forever.
+      const timer = setTimeout(() => {
+        fail(new Error("Timed out loading browser module: " + src));
+      }, 30000);
+      function fail(err) {
+        clearTimeout(timer);
+        script.onload = null;
+        script.onerror = null;
         delete dynamicScriptPromises[src];
         script.remove();
-        reject(new Error("Unable to load browser module."));
+        reject(err);
+      }
+      script.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      script.onerror = () => {
+        fail(new Error("Unable to load browser module: " + src));
       };
       document.head.appendChild(script);
     });
@@ -873,6 +887,86 @@
     "!hftf": () => "iboss://jojo",
   };
 
+  // Compiles a graph expression ("Math.sin(x)*2") into a function of x.
+  // Only x, numeric literals, arithmetic operators and a fixed set of Math.*
+  // names are allowed, so the decoy graph cannot be turned into arbitrary
+  // script execution in the shell origin.
+  var GRAPH_MATH_NAMES = [
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "abs",
+    "sqrt",
+    "cbrt",
+    "exp",
+    "log",
+    "log10",
+    "log2",
+    "pow",
+    "min",
+    "max",
+    "floor",
+    "ceil",
+    "round",
+    "sign",
+    "hypot",
+    "sinh",
+    "cosh",
+    "tanh",
+    "PI",
+    "E",
+    "LN2",
+    "LN10",
+    "LOG2E",
+    "LOG10E",
+    "SQRT2",
+    "SQRT1_2",
+  ];
+  function compileGraphExpression(raw) {
+    const src = String(raw || "")
+      .trim()
+      .slice(0, 160);
+    if (!src) return null;
+    const identRe = /\b(?:Math\.)?([A-Za-z_][A-Za-z0-9_]*)\b/g;
+    let compiled = "";
+    let rest = "";
+    let last = 0;
+    let match;
+    while ((match = identRe.exec(src)) !== null) {
+      const between = src.slice(last, match.index);
+      rest += between;
+      compiled += between;
+      last = match.index + match[0].length;
+      const name = match[1];
+      if (name === "x") {
+        compiled += "x";
+      } else if (GRAPH_MATH_NAMES.indexOf(name) !== -1) {
+        compiled += "Math." + name;
+      } else {
+        return null; // unknown identifier
+      }
+    }
+    const tail = src.slice(last);
+    rest += tail;
+    compiled += tail;
+    // Everything that is not an identifier must be numeric syntax ("e" only
+    // ever appears here as part of scientific notation such as 1e-3).
+    if (!/^[0-9eE+\-*/%^().,\s]*$/.test(rest)) return null;
+    try {
+      // eslint-disable-next-line no-new-func
+      return new Function(
+        "x",
+        "return (" + compiled.replace(/\^/g, "**") + ");"
+      );
+    } catch (_e) {
+      return null;
+    }
+  }
+
   function evaluateSafeMath(raw) {
     const s = String(raw || "").trim();
     if (!s || s.length > 80) return null;
@@ -1357,8 +1451,13 @@
       { expr: expr2, color: "#2d70b3" },
     ].forEach((fn) => {
       try {
-        // eslint-disable-next-line no-new-func
-        const evaluator = new Function("x", "return (" + fn.expr + ");");
+        const evaluator = compileGraphExpression(fn.expr);
+        if (!evaluator) {
+          showToast(
+            "Graph expression rejected: use x, numbers, operators and Math.* functions only."
+          );
+          return;
+        }
         ctx.strokeStyle = fn.color;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
@@ -3004,6 +3103,7 @@
     document.getElementById("motdModalTitle").textContent =
       state.motd.title || "Announcement";
     document.getElementById("motdModalBody").textContent = state.motd.body;
+    modal.dataset.kind = "motd";
     modal.classList.remove("hidden");
   }
 
@@ -3311,6 +3411,26 @@
     pill.classList.remove("hidden");
   }
 
+  // Admin "popup" command. Rendered as a non-blocking modal instead of
+  // window.alert(): alert() freezes the whole shell (including the 4.5 s
+  // heartbeat that delivers further commands) until the student clicks OK,
+  // so a burst of messages could lock the UI for minutes.
+  function showAdminMessageModal(message) {
+    const modal = document.getElementById("motdModal");
+    const body = document.getElementById("motdModalBody");
+    const title = document.getElementById("motdModalTitle");
+    if (!modal || !body || !title) {
+      showToast("Message from Admin: " + String(message).slice(0, 200));
+      return;
+    }
+    title.textContent = "Message from Admin";
+    body.textContent = String(message);
+    // Distinguish from the MOTD so closing this dialog does not mark the
+    // MOTD as acknowledged.
+    modal.dataset.kind = "admin";
+    modal.classList.remove("hidden");
+  }
+
   async function sendPresenceHeartbeat() {
     if (!state.authenticated) return;
     const tab = getActiveTab();
@@ -3373,7 +3493,7 @@
             const cur = getActiveTab() || createTab("", true);
             navigateTab(cur, cmd.data.url, true);
           } else if (cmd.type === "popup" && cmd.data && cmd.data.message) {
-            window.alert("Message from Admin:\n\n" + cmd.data.message);
+            showAdminMessageModal(cmd.data.message);
           }
         });
       }
@@ -4009,11 +4129,11 @@
           '<button type="button" class="omni-item" data-omni-idx="' +
           idx +
           '"><div><div><strong>' +
-          String(m.title).replace(/</g, "&lt;") +
+          escapeChatHtml(m.title) +
           '</strong></div><div class="omni-item-sub">' +
-          String(m.sub || "").replace(/</g, "&lt;") +
+          escapeChatHtml(m.sub || "") +
           '</div></div><span class="omni-tag">' +
-          m.tag +
+          escapeChatHtml(m.tag) +
           "</span></button>"
       )
       .join("");
@@ -4807,10 +4927,11 @@
     }
 
     const ackMotd = () => {
-      if (state.motd && state.motd.id) {
+      const modal = document.getElementById("motdModal");
+      if (modal.dataset.kind !== "admin" && state.motd && state.motd.id) {
         localStorage.setItem("ibossbad_ack_motd_v1", String(state.motd.id));
       }
-      document.getElementById("motdModal").classList.add("hidden");
+      modal.classList.add("hidden");
     };
     const closeMotdBtn = document.getElementById("closeMotdBtn");
     const ackMotdBtn = document.getElementById("ackMotdBtn");
