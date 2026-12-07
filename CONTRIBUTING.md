@@ -14,6 +14,11 @@ terms as the rest of the project.
 Tests and Style
 ===============
 
+* Use Node 22 (`.nvmrc`), then run `npm ci`. CI also checks Node 20.
+* Run `npm audit` when changing dependencies. CI gates production dependencies
+  with `npm audit --omit=dev --audit-level=moderate`; development dependency
+  advisories are not covered by that gate and still need review.
+
 * Run `npm test` before opening a pull request. It runs ESLint (with Prettier),
   the game-catalog preflight (`npm run check:catalog`), and the full `tap` spec
   suite. CI (`.github/workflows/node.js.yml`) runs the same commands on Node 20
