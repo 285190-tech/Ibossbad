@@ -192,10 +192,12 @@ begin
     raise exception 'invalid admin secret';
   end if;
 
-  insert into public.ibossbad_admin_state (id, secret_hash, state, updated_at)
-  values (1, v_hash, coalesce(p_state, '{}'::jsonb), now())
-  on conflict (id) do update
-    set state = excluded.state, updated_at = now();
+  update public.ibossbad_admin_state
+    set state = coalesce(p_state, '{}'::jsonb), updated_at = now()
+    where id = 1 and secret_hash = v_hash;
+  if not found then
+    raise exception 'invalid admin secret';
+  end if;
 
   return jsonb_build_object('ok', true);
 end;
@@ -253,6 +255,11 @@ begin
   if p_new_secret is null or length(p_new_secret) < 12 then
     raise exception 'new admin secret too short';
   end if;
+
+  perform 1
+    from public.ibossbad_admin_state
+    where id = 1
+    for update;
 
   update public.ibossbad_admin_state
     set secret_hash = v_new, updated_at = now()

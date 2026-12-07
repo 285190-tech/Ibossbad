@@ -76,12 +76,20 @@
         headers: { "Content-Type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
       });
-      var data = await res.json();
+      var data;
+      try {
+        data = await res.json();
+      } catch (_parseErr) {
+        data = {
+          ok: false,
+          error: "Server returned HTTP " + res.status + " (non-JSON response).",
+        };
+      }
       if (res.ok && data && data.exportableState) {
         syncDirectSupabaseIfNeeded(data.exportableState);
       }
       return {
-        ok: res.ok && data.ok !== false,
+        ok: res.ok && Boolean(data && data.ok !== false),
         status: res.status,
         data: data,
       };
@@ -382,8 +390,8 @@
         filtered.length +
         ")</h3>" +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-        '<a class="btn btn-secondary btn-xs" href="/api/admin/export?format=csv" target="_blank">Export CSV</a>' +
-        '<a class="btn btn-secondary btn-xs" href="/api/admin/export?format=json" target="_blank">Backup JSON</a>' +
+        '<a class="btn btn-secondary btn-xs" href="/api/admin/export?format=csv" target="_blank" rel="noopener noreferrer">Export CSV</a>' +
+        '<a class="btn btn-secondary btn-xs" href="/api/admin/export?format=json" target="_blank" rel="noopener noreferrer">Backup JSON</a>' +
         '<button type="button" class="btn btn-danger btn-xs" id="clearAccessLogsBtn">Clear History</button>' +
         "</div></div>" +
         '<input id="admLogSearchInput" type="text" class="field-input" placeholder="Filter by IP address, user email, or domain..." value="' +

@@ -297,3 +297,64 @@
   guard in `lib/meta-robots.js`, 1-byte deflate sniffing and cleanup in
   `lib/decompress.js`, `initCreateElement` getter/re-assignment in
   `lib/client/unblocker-client.js`, and signal-listener cleanup in `server.js`.
+
+## Follow-up review hardening (2026-12)
+
+- **Origin isolation & WebSocket CSWSH (`lib/app.js`).** Blocked reserved shell,
+  API, service-worker, vendor, and game-mirror routes on `PROXY_CONTENT_ORIGIN`
+  even when `Referer` or `__unblocker_origin` recovery hints are present;
+  honored trusted `X-Forwarded-Host` in `isContentHostReq`; validated `ticket`
+  and `next` query string types and rejected protocol-relative/backslash `next`
+  values on `/__iboss_content`; enforced same-origin `Origin` / `Sec-Fetch-Site`
+  checks in `onUpgrade` for `/wisp/` and `/proxy/` upgrades; and aligned
+  `clearSessionCookies` with HTTPS `Secure` and `HttpOnly` attributes.
+- **CORS, WebSocket 101 & cookie boundaries (`lib/proxy.js`, `lib/cookies.js`,
+  `lib/websockets.js`, `lib/unblocker.js`).** Restricted non-wildcard CORS
+  `Access-Control-Allow-Origin` rewriting to the proxy's own origin (stripping
+  ACAO/ACAC for cross-origin or `"null"` callers while adding `Vary: Origin`);
+  emitted `__unblocker_origin` (`HttpOnly; Path=/`) after `responseMiddleware`
+  so `cookies.js` no longer rewrites its path to `/proxy/<origin>/`; dropped
+  upstream `Set-Cookie` headers using internal `__ibossbad_*` / `__unblocker_*`
+  names and normalized relative cookie paths; stripped `Strict-Transport-Security`
+  and `Public-Key-Pins` headers and scoped `Set-Cookie` on HTTP 101 WebSocket
+  upgrades (returning `502 Bad Gateway` on pre-upgrade upstream errors); and
+  gave trusted `X-Forwarded-Proto` precedence over Express's default
+  `req.protocol` in `thisSite()`.
+- **Domain policy, CIDR matching & state safety (`lib/admin-manager.js`,
+  `lib/app.js`, `supabase/schema.sql`).** Stripped trailing FQDN dots in
+  `extractDomain`, `checkDomainAllowed`, and `public/sw.js` `isBlockedTarget`;
+  added IPv4-mapped IPv6 CIDR normalization (`matchesCidr`) for bans and
+  `TRUSTED_PROXIES` (warning on malformed entries); resolved HTTP proxy gate
+  targets via `unblocker.resolveTargetUrl(req)` with admin-role parity and
+  `__unblocker_origin` recovery auth gating; enforced maintenance lockdown and
+  `lootlabs.enabled` on LootLabs start/claim routes; serialized
+  `rotateAdminPassword` and swapped in-memory secrets only after Supabase
+  commits; rejected invalid roles on `PUT /api/admin/roles` and non-plain-object
+  `settings`/`game_saves` on `PUT /api/user-data`; applied `sanitizeExternalUrl`
+  to custom games, approved requests, and remote redirects; pruned stale
+  `activeSessions` inside `pruneAuthState`; switched poll counters/voters to
+  null-prototype maps; honored `statusCode` badges and full HTML escaping in
+  `renderBlockedHtml`; and replaced the TOCTOU upsert in `ibossbad_admin_save`
+  with an atomic `UPDATE ... WHERE id = 1 AND secret_hash = v_hash` plus `FOR
+  UPDATE` locking in `ibossbad_rotate_admin_secret`.
+- **Rewriters, failover & client safety (`lib/location-rewriter.js`,
+  `lib/client-scripts.js`, `lib/url-prefixer.js`,
+  `lib/client/unblocker-client.js`, `public/`).** Replaced `.toLowerCase()`
+  offset indexing in `location-rewriter.js` with case-insensitive regex matching
+  (`/<\/script[\t\n\f\r ]*>/gi`) so Unicode case-expansion (`İ`, U+0130) and
+  whitespace closing tags cannot bypass inline script rewriting; tightened
+  `<head>`/`<body>` boundary matching in `client-scripts.js`; capped
+  `chunk_remainder` in `url-prefixer.js`; avoided double-invoking user
+  `location` getters and fixed null-prototype objects in `__ibossSafe`; reset
+  sticky `preferredMggTierIdx` when the primary mirror recovers; passed
+  unbracketed IPv6 hosts in `checkExternalGameAvailability`; rejected `3xx`
+  redirects, `.`/`..` filenames, and post-abort upstream dials in
+  `/api/safe-download`; guarded `pipeUpstreamResponse` on closed responses;
+  removed the last `new Function` calls from `public/app.js` via a recursive-descent
+  math parser; allowed `state.contentOrigin` for `ibossbad:keydown` and
+  `http(s)://`-validated `ibossbad:navigation` messages; escaped error/popup
+  HTML and narrowed `postMessage` targets in `public/app.js` and
+  `public/extensions-engine.js`; hardened `apiAdmin` against non-JSON errors and
+  added `rel="noopener noreferrer"` to export links in `public/admin-panel.js`;
+  and bounded chunked asset caching plus `mggMatch` traversal checks in
+  `public/sw.js`.

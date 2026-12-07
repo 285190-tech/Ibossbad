@@ -290,19 +290,34 @@
         (extObj.manifest.popup ||
           (extObj.manifest.action && extObj.manifest.action.default_popup))) ||
       "popup.html";
+    var safeName = String(
+      (extObj.manifest && extObj.manifest.name) || extObj.id || ""
+    )
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+    var targetOriginLiteral = JSON.stringify(
+      String(window.location.origin || "")
+    ).replace(/</g, "\\u003c");
     var rawHtml =
       extObj.files[popupFile] && extObj.files[popupFile].data
         ? extObj.files[popupFile].data
         : "<!DOCTYPE html><html><body style='font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:16px'><h3>" +
-          String((extObj.manifest && extObj.manifest.name) || extObj.id) +
+          safeName +
           "</h3><p>Extension active.</p></body></html>";
 
     var bridge =
       "<script>" +
       "window.zinc = window.iboss = {" +
       "  tabs: {" +
-      "    executeScript: function(code){ window.parent.postMessage({__ibossExtExec:true, code:String(code)}, '*'); return Promise.resolve(); }," +
-      "    open: function(url){ window.parent.postMessage({__ibossExtOpen:true, url:String(url)}, '*'); }" +
+      "    executeScript: function(code){ window.parent.postMessage({__ibossExtExec:true, code:String(code)}, " +
+      targetOriginLiteral +
+      "); return Promise.resolve(); }," +
+      "    open: function(url){ window.parent.postMessage({__ibossExtOpen:true, url:String(url)}, " +
+      targetOriginLiteral +
+      "); }" +
       "  }" +
       "};" +
       "</script>";

@@ -3,7 +3,7 @@
   "description": "Ibossbad — Web proxy & stealth browser powered by Node Unblocker.",
   "author": "Nathan Friedly - http://nfriedly.com",
   "version": "9.1.0",
-  "repository": "git://github.com/285190-tech/Ibossbad.git",
+  "repository": "https://github.com/285190-tech/Ibossbad.git",
   "engines": {
     "node": ">=20.0.0"
   },
@@ -24,7 +24,7 @@
     "ipaddr.js": "^2.5.0",
     "jszip": "^3.10.2",
     "libcurl.js": "^0.7.5",
-    "lodash": "^4.17.15",
+    "lodash": "^4.18.1",
     "mime": "^2.4.4",
     "send": "^0.19.2",
     "set-cookie-parser": "^2.4.1",
