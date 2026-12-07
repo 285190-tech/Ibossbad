@@ -130,6 +130,16 @@ function createWispConnectPacket(streamId, hostname, port) {
   }).serialize().bytes;
 }
 
+function createWispClosePacket(streamId) {
+  return new wispPkg.packet.WispPacket({
+    type: wispPkg.packet.packet_types.CLOSE,
+    stream_id: streamId,
+    payload: new wispPkg.packet.ClosePayload({
+      reason: wispPkg.packet.close_reasons.Voluntary,
+    }),
+  }).serialize().bytes;
+}
+
 function openWispClient(port) {
   return new Promise(function (resolve, reject) {
     var ws = new WebSocket("ws://127.0.0.1:" + port + "/wisp/");
@@ -693,6 +703,61 @@ test("self-hosted Wisp filters and pins destination addresses", async function (
       "blocked Wisp streams never reach the private origin"
     );
   } finally {
+    if (ws && ws.readyState !== WebSocket.CLOSED) ws.terminate();
+    await Promise.all([close(relay), close(target)]);
+  }
+});
+
+test("closed Wisp streams are not reopened after a delayed DNS lookup", async function (t) {
+  var targetConnections = 0;
+  var target = net.createServer(function (socket) {
+    targetConnections++;
+    socket.end();
+  });
+  var relay = createProxyServer();
+  var ws = null;
+  var previousDnsMethod = wispPkg.server.options.dns_method;
+  var previousAllowPrivate = wispPkg.server.options.allow_private_ips;
+  var previousAllowLoopback = wispPkg.server.options.allow_loopback_ips;
+  var lookupStartedResolve;
+  var lookupStarted = new Promise(function (resolve) {
+    lookupStartedResolve = resolve;
+  });
+  var delayedHostname = "wisp-close-race-" + Date.now() + ".test";
+
+  try {
+    await Promise.all([listen(target), listen(relay)]);
+    // Isolate the lifecycle race from DNS/network behavior. Production policy
+    // remains restored in finally; this resolver deliberately returns the
+    // loopback fixture only after the client has had time to close its stream.
+    wispPkg.server.options.allow_private_ips = true;
+    wispPkg.server.options.allow_loopback_ips = true;
+    wispPkg.server.options.dns_method = function () {
+      lookupStartedResolve();
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve("127.0.0.1");
+        }, 60);
+      });
+    };
+
+    ws = await openWispClient(relay.address().port);
+    ws.send(createWispConnectPacket(7, delayedHostname, target.address().port));
+    await lookupStarted;
+    ws.send(createWispClosePacket(7));
+    await new Promise(function (resolve) {
+      setTimeout(resolve, 150);
+    });
+
+    t.equal(
+      targetConnections,
+      0,
+      "a stream closed during DNS resolution never opens a TCP socket"
+    );
+  } finally {
+    wispPkg.server.options.dns_method = previousDnsMethod;
+    wispPkg.server.options.allow_private_ips = previousAllowPrivate;
+    wispPkg.server.options.allow_loopback_ips = previousAllowLoopback;
     if (ws && ws.readyState !== WebSocket.CLOSED) ws.terminate();
     await Promise.all([close(relay), close(target)]);
   }

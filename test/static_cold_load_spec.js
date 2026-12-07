@@ -114,6 +114,67 @@ test("cold static requests share file reads and compression", async function (t)
   }
 });
 
+test("static assets preserve byte ranges and wildcard validators", async function (t) {
+  var server = http.createServer(
+    createApp({
+      authRequired: false,
+      autoLoadSupabase: false,
+      skipInternetProbe: true,
+    }).app
+  );
+  await new Promise(function (resolve) {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  var port = server.address().port;
+  try {
+    var source = fs.readFileSync(
+      path.resolve(__dirname, "../public/styles.css")
+    );
+    var range = await get(
+      port,
+      "GET",
+      { "Accept-Encoding": "br", Range: "bytes=10-19" },
+      "/ui/styles.css"
+    );
+    t.equal(range.status, 206, "range request returns Partial Content");
+    t.equal(
+      range.headers["content-encoding"],
+      undefined,
+      "compressed middleware lets express.static handle the byte range"
+    );
+    t.equal(
+      range.headers["content-range"],
+      "bytes 10-19/" + source.length,
+      "Content-Range describes the selected source bytes"
+    );
+    t.same(
+      range.body,
+      source.subarray(10, 20),
+      "only requested bytes are sent"
+    );
+
+    var full = await get(
+      port,
+      "GET",
+      { "Accept-Encoding": "br" },
+      "/ui/app.js"
+    );
+    var wildcard = await get(
+      port,
+      "GET",
+      { "If-None-Match": "*" },
+      "/ui/app.js"
+    );
+    t.equal(full.status, 200, "asset has a current representation");
+    t.equal(wildcard.status, 304, "If-None-Match wildcard matches any asset");
+    t.equal(wildcard.body.length, 0, "not-modified response has no body");
+  } finally {
+    await new Promise(function (resolve) {
+      server.close(resolve);
+    });
+  }
+});
+
 test("failed compression falls back to raw bytes and retries", async function (t) {
   var server = http.createServer(
     createApp({

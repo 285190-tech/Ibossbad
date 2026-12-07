@@ -47,7 +47,12 @@ suites and developer-experience cleanups.
 - `jsonRequest` bounds the response size and survives mid-body stream errors.
 - Reflected `Access-Control-Allow-Origin` responses now send `Vary: Origin`, so a
   shared cache cannot hand one origin's allow-header to another.
-- If-None-Match lists and weak validators revalidate correctly.
+- Static asset responses honor byte ranges instead of compressing the whole
+  file as a `200`; `If-None-Match: *` now revalidates; encoding negotiation
+  honors q-value preference and wildcard acceptance.
+- The static source/compression cache is bounded to 32 MiB across raw, gzip,
+  and Brotli variants (plus the existing entry-count cap); oversized files are
+  served without being retained.
 - `flushAccessLogs` waits for an in-flight batch during shutdown; pending
   debounced state is written before exit.
 - Schedule windows are evaluated in an explicit timezone.
@@ -70,7 +75,8 @@ suites and developer-experience cleanups.
 ### Added
 - Regression suites: `review_security_fixes_spec.js`, `relay_directory_spec.js`,
   `sw_asset_cache_spec.js`, `lib_units_spec.js`, `repo_hygiene_spec.js`; new
-  WebSocket refusal/reset cases in `websockets_spec.js`.
+  WebSocket refusal/reset cases in `websockets_spec.js`; static-cache memory,
+  range/validator, and delayed-WISP-DNS race coverage.
 - Admin panel timezone field for schedules; "no matching ban rule" feedback
   when unbanning.
 - `.dockerignore`; CI `permissions` + `concurrency`; recursive `test-spec`
@@ -91,6 +97,10 @@ suites and developer-experience cleanups.
   declared `^7` ranges, and our audit gate only covers production deps,
   which are clean). ESLint 9 migration stays scoped as its own follow-up PR
   per `docs/maintainability.md`.
+- `@mercuryworkshop/wisp-js` 0.5.3 → 0.5.4: the relay now abandons a
+  stream whose DNS lookup finishes after the client closed it, and the WISP
+  WebSocket wrapper handles error events so malformed frames cannot surface
+  as an unhandled process-level error.
 - `package.json` `files` now includes `scripts/` so the published package
   can run `npm run check:catalog`.
 - Cloud admin-state writes are debounced (leading + trailing edge) instead of
