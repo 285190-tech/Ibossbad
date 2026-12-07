@@ -40,11 +40,16 @@ Ibossbad is a self-hosted stealth web browser, cloud gaming & media hub, product
 ## Quick Start & Environment Configuration
 
 ```bash
-npm install
+npm ci
 npm test
 cp .env.example .env   # edit passcode, admin password, session secret
-npm start              # or: node --env-file=.env server.js
+npm run start:env      # loads .env, i.e. node --env-file=.env server.js
 ```
+
+Note: `npm start` (`node server.js`) does **not** read `.env`; the server only
+sees variables that are already exported. Use `npm run start:env` (Node 20.6+)
+or `set -a; . ./.env; set +a; npm start` to get the edited `.env` into the
+process, or use Docker/compose `env_file`.
 
 `npm test` also runs the catalog/cover preflight (`npm run check:catalog`). See [`ROADMAP.md`](ROADMAP.md) for the approved 100-item product backlog and phase status, [`docs/deployment.md`](docs/deployment.md) for Docker/compose/systemd and reverse-proxy setup, and [`docs/supabase-setup.md`](docs/supabase-setup.md) to enable cloud accounts/sync on your own Supabase project.
 
