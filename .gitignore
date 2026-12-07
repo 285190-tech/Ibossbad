@@ -2,6 +2,8 @@ newrelic_agent.log
 .DS_Store
 node_modules/
 .env
+.env.*
+!.env.example
 *.log
 .nyc_output/
 .tap/

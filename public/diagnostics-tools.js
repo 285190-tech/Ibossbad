@@ -58,7 +58,165 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  var SAFE_MATH_FUNCS = {
+    abs: Math.abs,
+    ceil: Math.ceil,
+    cos: Math.cos,
+    exp: Math.exp,
+    floor: Math.floor,
+    log: Math.log,
+    max: Math.max,
+    min: Math.min,
+    pow: Math.pow,
+    round: Math.round,
+    sin: Math.sin,
+    sqrt: Math.sqrt,
+    tan: Math.tan,
+  };
+  var SAFE_MATH_CONSTS = {
+    PI: Math.PI,
+    E: Math.E,
+  };
+
+  // Safe recursive-descent evaluator for the Tools scientific calculator so
+  // user input is never handed to dynamic code execution.
+  function evaluateMathExpression(raw) {
+    var input = String(raw === undefined || raw === null ? "" : raw).trim();
+    if (!input || input.length > 256) throw new Error("Invalid expression");
+    var pos = 0;
+
+    function skipWs() {
+      while (pos < input.length && /\s/.test(input.charAt(pos))) pos++;
+    }
+
+    function parseExpr() {
+      var val = parseTerm();
+      for (;;) {
+        skipWs();
+        var ch = input.charAt(pos);
+        if (ch === "+") {
+          pos++;
+          val += parseTerm();
+        } else if (ch === "-") {
+          pos++;
+          val -= parseTerm();
+        } else {
+          return val;
+        }
+      }
+    }
+
+    function parseTerm() {
+      var val = parsePower();
+      for (;;) {
+        skipWs();
+        var ch = input.charAt(pos);
+        if (ch === "*" && input.charAt(pos + 1) !== "*") {
+          pos++;
+          val *= parsePower();
+        } else if (ch === "/") {
+          pos++;
+          val /= parsePower();
+        } else if (ch === "%") {
+          pos++;
+          val %= parsePower();
+        } else {
+          return val;
+        }
+      }
+    }
+
+    function parsePower() {
+      var base = parseUnary();
+      skipWs();
+      if (input.slice(pos, pos + 2) === "**") {
+        pos += 2;
+        return Math.pow(base, parsePower());
+      }
+      if (input.charAt(pos) === "^") {
+        pos++;
+        return Math.pow(base, parsePower());
+      }
+      return base;
+    }
+
+    function parseUnary() {
+      skipWs();
+      var ch = input.charAt(pos);
+      if (ch === "+") {
+        pos++;
+        return parseUnary();
+      }
+      if (ch === "-") {
+        pos++;
+        return -parseUnary();
+      }
+      return parsePrimary();
+    }
+
+    function parsePrimary() {
+      skipWs();
+      if (pos >= input.length) throw new Error("Unexpected end");
+      var ch = input.charAt(pos);
+      if (ch === "(") {
+        pos++;
+        var inner = parseExpr();
+        skipWs();
+        if (input.charAt(pos) !== ")") throw new Error("Missing )");
+        pos++;
+        return inner;
+      }
+      var numMatch = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/.exec(
+        input.slice(pos)
+      );
+      if (numMatch) {
+        pos += numMatch[0].length;
+        return Number(numMatch[0]);
+      }
+      var idMatch = /^[A-Za-z_][A-Za-z0-9_]*/.exec(input.slice(pos));
+      if (idMatch) {
+        var name = idMatch[0];
+        pos += name.length;
+        skipWs();
+        if (input.charAt(pos) === "(") {
+          if (!Object.prototype.hasOwnProperty.call(SAFE_MATH_FUNCS, name)) {
+            throw new Error("Unknown function");
+          }
+          pos++;
+          var args = [];
+          skipWs();
+          if (input.charAt(pos) !== ")") {
+            for (;;) {
+              args.push(parseExpr());
+              skipWs();
+              if (input.charAt(pos) === ",") {
+                pos++;
+              } else {
+                break;
+              }
+            }
+          }
+          if (input.charAt(pos) !== ")") throw new Error("Missing )");
+          pos++;
+          if (args.length === 0) throw new Error("Missing argument");
+          return SAFE_MATH_FUNCS[name].apply(Math, args);
+        }
+        if (Object.prototype.hasOwnProperty.call(SAFE_MATH_CONSTS, name)) {
+          return SAFE_MATH_CONSTS[name];
+        }
+        throw new Error("Unknown identifier");
+      }
+      throw new Error("Unexpected token");
+    }
+
+    var result = parseExpr();
+    skipWs();
+    if (pos !== input.length) throw new Error("Trailing characters");
+    return result;
   }
 
   function loadList(key) {
@@ -680,13 +838,7 @@
           var expr = container.querySelector("#sciExprInput").value;
           var box = container.querySelector("#sciResultBox");
           try {
-            // eslint-disable-next-line no-new-func
-            var fn = new Function(
-              "var abs=Math.abs,ceil=Math.ceil,cos=Math.cos,exp=Math.exp,floor=Math.floor,log=Math.log,max=Math.max,min=Math.min,pow=Math.pow,round=Math.round,sin=Math.sin,sqrt=Math.sqrt,tan=Math.tan,PI=Math.PI,E=Math.E; return (" +
-                expr +
-                ");"
-            );
-            var val = fn();
+            var val = evaluateMathExpression(expr);
             box.textContent = "= " + String(val);
           } catch (_e) {
             box.textContent = "= Syntax Error";
@@ -703,6 +855,7 @@
 
   window.IbossDiagnosticsTools = {
     create: createDiagnosticsToolsController,
+    evaluateMathExpression: evaluateMathExpression,
     recordLocalHistory: recordLocalHistory,
     getLocalHistory: getLocalHistory,
     relays: WISP_RELAYS,

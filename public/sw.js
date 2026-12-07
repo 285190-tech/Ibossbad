@@ -397,18 +397,25 @@ function openAssetCache() {
   return job;
 }
 
+let cacheLedgerGeneration = 0;
+
 async function hydrateAssetCacheLedger() {
   if (typeof caches === "undefined") return;
   if (cacheHydratePromise) return cacheHydratePromise;
-  cacheHydratePromise = (async function () {
+  const myGen = cacheLedgerGeneration;
+  const job = (async function () {
     try {
       const cache = await openAssetCache();
+      if (myGen !== cacheLedgerGeneration) return;
       const keys = await cache.keys();
+      if (myGen !== cacheLedgerGeneration) return;
       let sum = 0;
+      const nextEntries = [];
       // CacheStorage lookups may involve disk/IPC. Batch them instead of
       // serializing every entry while keeping memory and I/O concurrency bounded.
       const batchSize = 16;
       for (let i = 0; i < keys.length; i += batchSize) {
+        if (myGen !== cacheLedgerGeneration) return;
         const batch = keys.slice(i, i + batchSize);
         const responses = await Promise.all(
           batch.map(function (req) {
@@ -417,6 +424,7 @@ async function hydrateAssetCacheLedger() {
             });
           })
         );
+        if (myGen !== cacheLedgerGeneration) return;
         for (let j = 0; j < batch.length; j++) {
           const res = responses[j];
           if (!res) continue;
@@ -426,14 +434,19 @@ async function hydrateAssetCacheLedger() {
               0
           );
           const sz = recorded > 0 ? recorded : 0;
-          lruByteMap.set(batch[j].url, sz);
+          nextEntries.push([batch[j].url, sz]);
           sum += sz;
         }
+      }
+      if (myGen !== cacheLedgerGeneration) return;
+      for (let k = 0; k < nextEntries.length; k++) {
+        lruByteMap.set(nextEntries[k][0], nextEntries[k][1]);
       }
       totalCachedBytes = sum;
     } catch (_e) {}
   })();
-  return cacheHydratePromise;
+  cacheHydratePromise = job;
+  return job;
 }
 
 function getAssetCacheStats() {
@@ -448,6 +461,8 @@ function getAssetCacheStats() {
 }
 
 async function clearAssetCache() {
+  cacheLedgerGeneration++;
+  cacheHydratePromise = null;
   assetCacheOpenPromise = null;
   lruByteMap.clear();
   totalCachedBytes = 0;
@@ -527,7 +542,11 @@ if (telemetryChannel) {
 }
 
 self.addEventListener("message", function (ev) {
-  if (ev.data && ev.data.scramjet$type === "loadConfig") {
+  if (
+    ev.data &&
+    ev.data.scramjet$type === "loadConfig" &&
+    isShellClient(ev.source)
+  ) {
     configGeneration++;
   }
   if (
@@ -710,36 +729,44 @@ async function storeInAssetCache(cacheKey, respClone) {
       lruByteMap.delete(cacheKey);
     }
 
-    while (
-      totalCachedBytes + declaredLen > MAX_TOTAL_CACHE_BYTES &&
-      lruByteMap.size > 0
-    ) {
-      const oldestKey = lruByteMap.keys().next().value;
-      if (!oldestKey) break;
-      const removedBytes = lruByteMap.get(oldestKey) || 0;
-      lruByteMap.delete(oldestKey);
-      totalCachedBytes = Math.max(0, totalCachedBytes - removedBytes);
-      await cache.delete(oldestKey);
+    const evictFor = async function (neededBytes) {
+      while (
+        totalCachedBytes + neededBytes > MAX_TOTAL_CACHE_BYTES &&
+        lruByteMap.size > 0
+      ) {
+        const oldestKey = lruByteMap.keys().next().value;
+        if (!oldestKey) break;
+        const removedBytes = lruByteMap.get(oldestKey) || 0;
+        lruByteMap.delete(oldestKey);
+        totalCachedBytes = Math.max(0, totalCachedBytes - removedBytes);
+        await cache.delete(oldestKey);
+      }
+    };
+
+    if (declaredLen > 0) {
+      await evictFor(declaredLen);
     }
 
     const headers = new Headers(respClone.headers);
     let byteLen = declaredLen;
     let body;
     let sourceReader = null;
+    let streamedBytes = 0;
+    let usedStream = false;
 
     if (
       declaredLen > 0 &&
       respClone.body &&
       typeof self.TransformStream === "function"
     ) {
+      usedStream = true;
       // Stream the body straight into the Cache Storage entry instead of
       // materializing a 30 MB ArrayBuffer per asset: several game downloads
       // in flight used to add up to hundreds of megabytes of worker memory.
-      let seen = 0;
       const counter = new self.TransformStream({
         transform: function (chunk, controller) {
-          seen += chunk.byteLength;
-          if (seen > MAX_SINGLE_ASSET_BYTES) {
+          streamedBytes += chunk.byteLength;
+          if (streamedBytes > MAX_SINGLE_ASSET_BYTES) {
             controller.error(new Error("asset exceeds the per-asset limit"));
             return;
           }
@@ -775,6 +802,9 @@ async function storeInAssetCache(cacheKey, respClone) {
       const buf = await respClone.arrayBuffer();
       byteLen = buf.byteLength;
       if (byteLen === 0 || byteLen > MAX_SINGLE_ASSET_BYTES) return;
+      // Chunked responses lack a reliable Content-Length beforehand; evict
+      // older entries now that the true size is known so the cap holds.
+      await evictFor(byteLen);
       body = buf;
     }
 
@@ -787,8 +817,13 @@ async function storeInAssetCache(cacheKey, respClone) {
 
     try {
       await cache.put(cacheKey, storedResponse);
-      lruByteMap.set(cacheKey, byteLen);
-      totalCachedBytes += byteLen;
+      const recordedBytes =
+        usedStream && streamedBytes > 0 ? streamedBytes : byteLen;
+      if (recordedBytes > declaredLen && usedStream) {
+        await evictFor(recordedBytes);
+      }
+      lruByteMap.set(cacheKey, recordedBytes);
+      totalCachedBytes += recordedBytes;
     } finally {
       // Cancelling a reader that already reached the end is a no-op; on a
       // failed write it stops the download instead of buffering it.
@@ -829,7 +864,8 @@ function escapeRecoveryHtml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 // JSON.stringify does not escape "<", ">" or "&", so embedding its output in

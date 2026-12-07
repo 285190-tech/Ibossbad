@@ -2,7 +2,7 @@
 
 - Message receivers check sender origin and the expected frame window. The GUST WISP bridge also binds the tab ID to its current blob frame and isolates WebSocket IDs by tab. The extension execution bridge only accepts messages from the explicitly opened extension popup. Installed extensions and proxied pages must still be considered untrusted: proxied HTML can execute in the application origin today. Sender checks are not a substitute for isolating untrusted content on a separate origin. A secure isolation redesign is needed to protect application state and credentials from same-origin content.
 - JavaScript URLs are refused by navigation. Explicitly installed extension popups and the developer tools still have code-execution functionality; installing an extension is a trust decision.
-- The default Stream and self-hosted WISP paths already reject private/reserved IP destinations at connection time. `/api/check-url` now validates the URL and rejects non-public IP literals, in addition to checking configured domain rules. It is a preflight, not a DNS or network enforcement boundary: connection-time checks are necessary for DNS rebinding protection. External WISP relays are not subject to the server's IP or domain policy, and current self-hosted WISP streams do not enforce the admin domain lists. Do not rely on the preflight to enforce policy for every subresource or relay.
+- The default Stream and self-hosted WISP paths already reject private/reserved IP destinations at connection time. `/api/check-url` now validates the URL and rejects non-public IP literals, in addition to checking configured domain rules. It is a preflight, not a DNS or network enforcement boundary: connection-time checks are necessary for DNS rebinding protection. External WISP relays are not subject to the server's IP or domain policy. *(Update: self-hosted WISP streams now enforce the admin domain whitelist/blacklist per `CONNECT` — see the 2026-12-03 section below.)* Do not rely on the preflight to enforce policy for every subresource or relay.
 - Public status no longer exposes DNS cache counters or the client IP. The Supabase anon/publishable key and URL remain because browser-side login and cloud-sync fallback use them. An anon key is intended for public clients, not a secret; Supabase row-level security and auth policies must be configured correctly. Service-role keys must never be sent to clients. Removing the anon key requires redesigning those fallback flows.
 - `nosniff` and a same-origin referrer policy apply to the app shell, UI assets, and API, not to rewritten remote content. The proposed `default-src 'self'; script-src 'self'` policy is not enabled: proxy/runtime components use blob and data URLs, WebAssembly, dynamic execution, inline styles/scripts, WebSockets, and Supabase. A strict policy needs a route-by-route redesign and real browser compatibility tests; do not interpret the added headers as complete CSP protection.
 - Chat messages and poll fields are escaped in both text and HTML attribute contexts.
@@ -79,7 +79,7 @@
   `/sw.js`, or the admin suite. Wisp upgrades are refused on the content
   origin; Stream tunnels are refused on the app origin while isolation is on.
   **Remaining limitation:** the default Scramjet engine rewrites proxied
-  pages into the app origin (`/iboss-service/...`) and is *not* covered by
+  pages into the app origin (`/scramjet/...`) and is *not* covered by
   this setting — it needs a separate-origin Scramjet deployment (a second
   instance serving the service worker/controller on the content origin).
   Until then, prefer the Stream engine with `PROXY_CONTENT_ORIGIN` for
@@ -101,10 +101,12 @@
 - **Chat privacy.** Stored and broadcast chat messages no longer include the
   author's IP; `userLabel` is derived server-side and the admin IP view is
   fetched only by authenticated admins.
-- **LootLabs key claims** moved from a replayable GET token to a POST with a
-  single-use, IP-bound, signed nonce issued by `GET /api/key/claim`, with a
-  10s per-IP throttle. Provider-side completion still cannot be proven
-  server-side; this removes replay, prefetch, and cross-IP theft.
+- **LootLabs key claims** moved from a replayable GET token to a two-step
+  flow: `POST /api/keys/lootlabs-start` (10s per-IP throttle) mints a signed,
+  IP-bound, single-use nonce and substitutes `{callback}`, and
+  `GET /api/keys/lootlabs-claim?token=...` verifies and redeems it once.
+  Provider-side completion still cannot be proven server-side; this removes
+  replay, prefetch, and cross-IP theft.
 - **No baked-in cloud project.** The hardcoded Supabase URL/anon key were
   removed; accounts/cloud sync are disabled unless `SUPABASE_URL` +
   `SUPABASE_ANON_KEY` are set, and the UI reports "not configured" instead of
@@ -226,3 +228,52 @@
 - **`/proxy/u1_` stealth token.** Still obfuscation only.
 - **In-memory enforcement state.** Per-IP game-availability counters and
   consumed LootLabs nonces live in process memory and reset on restart.
+
+## 2026-12-07 audit remediation
+
+- **Internal cookie leak & cross-domain cookie copy (`lib/cookies.js`).**
+  Same-site 3xx redirects and `__proxy_cookies_to` now strip internal
+  `__ibossbad_*` and `__unblocker_*` cookies instead of re-emitting `HttpOnly`
+  session/admin tokens without `HttpOnly` under a proxied path.
+  `__proxy_cookies_to` validates same-registrable-domain `http(s)` targets
+  and ignores array query parameters; `RE_PROTO_SUBDOMAIN_URL` now escapes the
+  prefix, domain, and subdomain dots with a host/port boundary.
+- **HTML bootstrap injection (`lib/client-scripts.js`).** Replaced string
+  `replace(match[0], "$1...")` (which stripped `<head>`/`<body>` and emitted
+  literal `$1`, and expanded `$`-patterns from URLs) with index-based slicing.
+- **JWKS recovery & rotation (`lib/supabase-auth.js`).** Cleared
+  `cache.inflight` on rejection so transient JWKS outages no longer wedge
+  Supabase verification until restart, added cooldown-bounded refresh on
+  unknown `kid`, and tightened `UUID_RE` to standard 8-4-4-4-12 UUIDs.
+- **WebSocket policy & origin isolation (`lib/app.js`, `lib/unblocker.js`).**
+  `onUpgrade` now resolves the exact target via `unblocker.resolveTargetUrl`
+  (covering double prefixes, bare hostnames, merged slashes, and
+  `Referer`/`__unblocker_origin` recovery) before checking `PROXY_CONTENT_ORIGIN`
+  and `checkDomainAllowed`, and forwards admin status for cookie/header-only
+  admins.
+- **Admin auth & persistence hardening (`lib/app.js`, `lib/admin-manager.js`).**
+  Enforced brute-force auto-bans and rate limits on `/api/admin/login`;
+  invalidated old admin cookies on `POST /api/admin/rotate-password` via a
+  password-version HMAC claim and rolled back in-memory password changes on
+  cloud RPC failures; revoked session IDs on logout; prevented
+  `flushPendingPersist` from overwriting Supabase with blank defaults when no
+  change is pending; used `ipMatchesRule` for self-ban protection; deferred
+  single-use temp-key consumption on `/api/auth/login` and `/signup` until
+  upstream success; sanitized `perTargetRules` on `PUT /api/admin/config` and
+  custom game URLs on import; hid poster `ip` in `POST /api/chat` responses
+  for non-admins; used `safeEqual` for invite codes and null-prototype maps;
+  and fixed falsy-`0` coercion on `schedule.startHour`/`endHour` and
+  `bruteForceMaxAttempts`.
+- **Safe scientific calculator & escaping (`public/`).** Replaced raw
+  `new Function` in `public/diagnostics-tools.js` with a recursive-descent
+  math parser, gated `scramjet$type === "loadConfig"` in `public/sw.js` behind
+  `isShellClient`, fixed chunked asset LRU eviction and `clearAssetCache`
+  hydration races, added single-quote escaping across client HTML helpers, and
+  escaped command-palette badges.
+- **Streaming robustness (`lib/`).** Added backpressure, credential rejection,
+  upstream `error` listeners, and client-disconnect aborts to
+  `/api/safe-download` and `/mgg-games`; encoded redirect path segments;
+  added UTF-8 `StringDecoder` to `lib/url-prefixer.js`; fixed single-injection
+  guard in `lib/meta-robots.js`, 1-byte deflate sniffing and cleanup in
+  `lib/decompress.js`, `initCreateElement` getter/re-assignment in
+  `lib/client/unblocker-client.js`, and signal-listener cleanup in `server.js`.
