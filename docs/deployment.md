@@ -19,8 +19,11 @@ node --env-file=.env server.js
 set -a; . ./.env; set +a; npm start
 ```
 
-At minimum set `PROXY_PASSCODE`, a strong `ADMIN_PASSWORD`, and a stable
-`SESSION_SECRET` (otherwise every restart invalidates all sessions).
+At minimum set `PROXY_PASSCODE`, a unique `ADMIN_PASSWORD` of at least 12
+characters, and a stable `SESSION_SECRET` (otherwise every restart invalidates
+all sessions). Production startup rejects the committed `ibossadmin` default as
+well as any shorter password; the weak-password override is for local testing
+only.
 
 ## Docker / Compose
 

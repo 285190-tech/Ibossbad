@@ -146,12 +146,12 @@
   origin on the same site (the `PROXY_CONTENT_ORIGIN` host, a page on the
   same domain) could still drive `/api/admin/*` with the viewer's cookies.
   Non-browser clients (no `Origin`, no `Sec-Fetch-Site`) are unaffected.
-- **Admin password policy.** Rotation and the `ADMIN_PASSWORD` environment
-  variable now require at least 12 characters; `NODE_ENV=production` refuses
-  to start with a shorter value (`IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD=1`
-  overrides this for local testing). The built-in default `ibossadmin` still
-  works for a fresh checkout, still disables cloud sync, and still prints a
-  startup warning — treat it as a development-only value.
+- **Admin password policy.** Rotation requires at least 12 characters. In
+  production, startup refuses both passwords shorter than 12 characters and
+  the publicly known built-in default `ibossadmin`; the explicit
+  `IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD=1` override is only for local testing.
+  A fresh non-production checkout can still use the default, with cloud sync
+  disabled and a startup warning.
 - **Admin panel no longer replays the password.** The browser authenticates
   admin calls with the HttpOnly `__ibossbad_admin` cookie. The password is
   only kept in page memory (and used directly against Supabase) when
