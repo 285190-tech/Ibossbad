@@ -635,7 +635,42 @@ tap.test(
     t.equal(
       brPreferred.headers["content-encoding"],
       "br",
-      "brotli preferred when accepted"
+      "brotli preferred when accepted equally"
+    );
+
+    var gzipPreferred = await httpRequest(
+      handle.port,
+      "GET",
+      "/ui/app.js",
+      null,
+      { "Accept-Encoding": "br;q=0.4, gzip;q=0.9" }
+    );
+    t.equal(
+      gzipPreferred.headers["content-encoding"],
+      "gzip",
+      "chooses the representation with the higher q-value"
+    );
+
+    var wildcard = await httpRequest(handle.port, "GET", "/ui/app.js", null, {
+      "Accept-Encoding": "*;q=0.7",
+    });
+    t.equal(
+      wildcard.headers["content-encoding"],
+      "br",
+      "uses Brotli when the wildcard accepts supported encodings"
+    );
+
+    var wildcardOverride = await httpRequest(
+      handle.port,
+      "GET",
+      "/ui/app.js",
+      null,
+      { "Accept-Encoding": "*;q=0.7, br;q=0" }
+    );
+    t.equal(
+      wildcardOverride.headers["content-encoding"],
+      "gzip",
+      "an explicit q=0 overrides wildcard acceptance for Brotli"
     );
   }
 );

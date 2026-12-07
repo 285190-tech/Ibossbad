@@ -187,6 +187,16 @@
   the client disappears, and waits at most 120 s for an origin's response
   headers (`PROXY_UPSTREAM_TIMEOUT_MS`, 0 disables; established streams are
   never cut off).
+- **Self-hosted Wisp relay dependency (`package.json`, `package-lock.json`).**
+  Updated `@mercuryworkshop/wisp-js` from 0.5.3 to 0.5.4. The patch stops a
+  delayed DNS lookup from opening a stream after the client has closed it and
+  installs an error handler on the WISP WebSocket wrapper. A local regression
+  test delays DNS and asserts that the closed stream never reaches the target.
+- **Static asset cache and HTTP semantics (`lib/app.js`, `lib/static-cache.js`).**
+  The in-memory compression cache now has a 32 MiB byte budget across raw and
+  compressed representations as well as its entry-count limit. Range requests
+  fall through to `express.static`, q-value/wildcard content-coding preferences
+  are respected, and `If-None-Match: *` correctly produces 304.
 - **Token verification.** Supabase access tokens must have an issuer equal to
   the configured project (or its `/auth/v1`), an honored `nbf`, and an `aud`
   of `authenticated` when present. A prefix match previously accepted
@@ -228,6 +238,16 @@
 - **`/proxy/u1_` stealth token.** Still obfuscation only.
 - **In-memory enforcement state.** Per-IP game-availability counters and
   consumed LootLabs nonces live in process memory and reset on restart.
+- **Development dependency audit (`package.json`, `package-lock.json`).** The
+  full `npm audit` currently reports 18 moderate and 1 high advisory in the
+  development tree; `npm audit --omit=dev --audit-level=moderate` is clean.
+  The high finding is `tar@7.5.24` in Tap's `pacote`/`node-gyp` chain. The
+  audited fix is `tar` 8.0.2+, whose published engine requirement is Node 22+;
+  this repo still tests/supports Node 20, and the parent tooling declares a
+  `tar` 7.x range. Do not force an engine-incompatible override here; resolve
+  this with a coordinated test-toolchain / supported-Node upgrade and rerun
+  the full audit. The development-only exposure is not present in production
+  installs.
 
 ## 2026-12-07 audit remediation
 

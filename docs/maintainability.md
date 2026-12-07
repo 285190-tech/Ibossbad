@@ -7,10 +7,10 @@ so they can land as focused, independently-reviewed follow-up PRs.
 
 ## 1. Split the `lib/app.js` monolith
 
-`lib/app.js` is ~4,500 lines and wires ~29 route groups plus middleware,
+`lib/app.js` is ~5,000 lines and wires ~29 route groups plus middleware,
 upgrade handling, relay policy, and shutdown into one closure.
-`lib/admin-manager.js` (~2,200 lines) and the browser bundles
-(`public/app.js` ~5,400 lines, `public/admin-panel.js` ~1,500 lines) are
+`lib/admin-manager.js` (~2,600 lines) and the browser bundles
+(`public/app.js` ~5,500 lines, `public/admin-panel.js` ~1,550 lines) are
 similarly large. The goal is smaller, single-responsibility modules with
 explicit dependencies — not a rewrite.
 
@@ -96,8 +96,8 @@ Current stack: ESLint `^7` with `.eslintrc.js`, `eslint-plugin-node`
 - ✅ Graceful shutdown + `startServer` export — landed in 9.1.0.
 - ✅ Recursive spec discovery, repo-hygiene and middleware unit specs — landed.
 - ⏳ Module split — scoped above, follow-up PRs. Current sizes:
-  `lib/app.js` ~4,700 lines, `lib/admin-manager.js` ~2,500,
-  `public/app.js` ~5,500, `public/admin-panel.js` ~1,540.
+  `lib/app.js` ~5,000 lines, `lib/admin-manager.js` ~2,600,
+  `public/app.js` ~5,500, `public/admin-panel.js` ~1,550.
 - ⏳ ESLint 9 / Prettier 3 migration — scoped above, follow-up PR. The
   formatting-only `prettier --write` pass must not be mixed into a logic
   change: Prettier 2 already disagrees with parts of `readme.md` and
