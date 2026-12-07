@@ -37,6 +37,10 @@ Ibossbad is a self-hosted stealth web browser, cloud gaming & media hub, product
 
 ---
 
+## Security boundary for proxied content
+
+**Proxied pages can execute untrusted JavaScript in the application origin by default**, exposing application state and credentials. For untrusted sites, use the Stream engine with a separately hosted `PROXY_CONTENT_ORIGIN`. This setting does **not** isolate the default Scramjet engine. See [content-origin limitations and deployment guidance](docs/security-audit-notes.md#2026-12-03-full-review-remediation) before deploying.
+
 ## Quick Start & Environment Configuration
 
 ```bash

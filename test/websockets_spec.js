@@ -290,3 +290,55 @@ test("it should survive a client reset while the upstream handshake is pending",
     }, 600);
   });
 });
+
+test("forwards bytes received with upgrade headers only after upstream accepts", function (t) {
+  getServers({ sourceContent }, function (err, servers) {
+    t.error(err);
+    const wss = new WebSocket.Server({ server: servers.remoteServer });
+    wss.on("connection", function (ws) {
+      ws.on("message", function (message) {
+        t.equal(asText(message), "early");
+        ws.terminate();
+        client.destroy();
+        servers.kill(function () {
+          t.end();
+        });
+      });
+    });
+
+    const target = new URL(servers.proxiedUrl);
+    const client = net.connect(
+      Number(target.port),
+      target.hostname,
+      function () {
+        // Masked WebSocket text frame, deliberately sent in the same write as
+        // the upgrade to exercise Node's upgrade `head` argument.
+        const frame = Buffer.from([
+          0x81,
+          0x85,
+          1,
+          2,
+          3,
+          4,
+          0x64,
+          0x63,
+          0x71,
+          0x68,
+          0x78,
+        ]);
+        const request =
+          "GET " +
+          target.pathname +
+          " HTTP/1.1\r\nHost: " +
+          target.host +
+          "\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n" +
+          "Sec-WebSocket-Version: 13\r\n" +
+          "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n";
+        client.write(Buffer.concat([Buffer.from(request), frame]));
+      }
+    );
+    client.on("error", function (socketErr) {
+      t.fail(socketErr.message);
+    });
+  });
+});
