@@ -926,45 +926,228 @@
     "SQRT2",
     "SQRT1_2",
   ];
+  function parseSafeMathAst(raw, opts) {
+    const src = String(raw || "").trim();
+    const allowX = Boolean(opts && opts.allowX);
+    const allowMath = Boolean(opts && opts.allowMath);
+    const maxPow = opts && typeof opts.maxPow === "number" ? opts.maxPow : 4;
+    if (!src) return null;
+
+    const tokens = [];
+    let i = 0;
+    while (i < src.length) {
+      const ch = src.charAt(i);
+      if (/\s/.test(ch)) {
+        i++;
+        continue;
+      }
+      if (ch === "*" && src.charAt(i + 1) === "*") {
+        tokens.push({ type: "op", value: "^" });
+        i += 2;
+        continue;
+      }
+      if ("+-*/%^(),".indexOf(ch) !== -1) {
+        tokens.push({ type: "op", value: ch });
+        i++;
+        continue;
+      }
+      const numMatch = /^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?/.exec(
+        src.slice(i)
+      );
+      if (numMatch) {
+        const val = Number(numMatch[0]);
+        if (!Number.isFinite(val)) return null;
+        tokens.push({ type: "num", value: val });
+        i += numMatch[0].length;
+        continue;
+      }
+      if (allowX || allowMath) {
+        const idMatch = /^(?:Math\.)?([A-Za-z_][A-Za-z0-9_]*)/.exec(
+          src.slice(i)
+        );
+        if (idMatch) {
+          tokens.push({ type: "id", value: idMatch[1], raw: idMatch[0] });
+          i += idMatch[0].length;
+          continue;
+        }
+      }
+      return null;
+    }
+    if (!tokens.length || tokens.length > 160) return null;
+
+    let pos = 0;
+    let depth = 0;
+    let powCount = 0;
+    function peek() {
+      return tokens[pos] || null;
+    }
+    function consumeOp(op) {
+      const t = peek();
+      if (t && t.type === "op" && t.value === op) {
+        pos++;
+        return true;
+      }
+      return false;
+    }
+    function parseAdd() {
+      let left = parseMul();
+      if (!left) return null;
+      let t = peek();
+      while (t && t.type === "op" && (t.value === "+" || t.value === "-")) {
+        pos++;
+        const right = parseMul();
+        if (!right) return null;
+        const prev = left;
+        const op = t.value;
+        left =
+          op === "+"
+            ? function (x) {
+                return prev(x) + right(x);
+              }
+            : function (x) {
+                return prev(x) - right(x);
+              };
+        t = peek();
+      }
+      return left;
+    }
+    function parseMul() {
+      let left = parseUnary();
+      if (!left) return null;
+      let t = peek();
+      while (
+        t &&
+        t.type === "op" &&
+        (t.value === "*" || t.value === "/" || t.value === "%")
+      ) {
+        pos++;
+        const right = parseUnary();
+        if (!right) return null;
+        const prev = left;
+        const op = t.value;
+        left =
+          op === "*"
+            ? function (x) {
+                return prev(x) * right(x);
+              }
+            : op === "/"
+            ? function (x) {
+                return prev(x) / right(x);
+              }
+            : function (x) {
+                return prev(x) % right(x);
+              };
+        t = peek();
+      }
+      return left;
+    }
+    function parseUnary() {
+      if (++depth > 32) return null;
+      let node;
+      if (consumeOp("+")) {
+        const inner = parseUnary();
+        node = inner
+          ? function (x) {
+              return +inner(x);
+            }
+          : null;
+      } else if (consumeOp("-")) {
+        const inner = parseUnary();
+        node = inner
+          ? function (x) {
+              return -inner(x);
+            }
+          : null;
+      } else {
+        node = parsePow();
+      }
+      depth--;
+      return node;
+    }
+    function parsePow() {
+      const base = parsePrimary();
+      if (!base) return null;
+      if (consumeOp("^")) {
+        if (++powCount > maxPow) return null;
+        const exp = parseUnary();
+        if (!exp) return null;
+        return function (x) {
+          return Math.pow(base(x), exp(x));
+        };
+      }
+      return base;
+    }
+    function parsePrimary() {
+      const t = peek();
+      if (!t) return null;
+      if (t.type === "num") {
+        pos++;
+        const n = t.value;
+        return function () {
+          return n;
+        };
+      }
+      if (t.type === "id") {
+        pos++;
+        if (allowX && t.raw === "x") {
+          return function (x) {
+            return x;
+          };
+        }
+        if (allowMath && GRAPH_MATH_NAMES.indexOf(t.value) !== -1) {
+          const member = Math[t.value];
+          if (typeof member === "number") {
+            return function () {
+              return member;
+            };
+          }
+          if (typeof member === "function" && consumeOp("(")) {
+            const args = [];
+            if (!consumeOp(")")) {
+              let moreArgs = true;
+              while (moreArgs) {
+                if (args.length >= 16) return null;
+                const arg = parseAdd();
+                if (!arg) return null;
+                args.push(arg);
+                if (consumeOp(")")) {
+                  moreArgs = false;
+                } else if (!consumeOp(",")) {
+                  return null;
+                }
+              }
+            }
+            return function (x) {
+              const vals = args.map(function (fn) {
+                return fn(x);
+              });
+              return member.apply(Math, vals);
+            };
+          }
+        }
+        return null;
+      }
+      if (consumeOp("(")) {
+        if (++depth > 32) return null;
+        const expr = parseAdd();
+        depth--;
+        if (!expr || !consumeOp(")")) return null;
+        return expr;
+      }
+      return null;
+    }
+
+    const root = parseAdd();
+    if (!root || pos !== tokens.length) return null;
+    return root;
+  }
+
   function compileGraphExpression(raw) {
     const src = String(raw || "")
       .trim()
       .slice(0, 160);
     if (!src) return null;
-    const identRe = /\b(?:Math\.)?([A-Za-z_][A-Za-z0-9_]*)\b/g;
-    let compiled = "";
-    let rest = "";
-    let last = 0;
-    let match;
-    while ((match = identRe.exec(src)) !== null) {
-      const between = src.slice(last, match.index);
-      rest += between;
-      compiled += between;
-      last = match.index + match[0].length;
-      const name = match[1];
-      if (name === "x") {
-        compiled += "x";
-      } else if (GRAPH_MATH_NAMES.indexOf(name) !== -1) {
-        compiled += "Math." + name;
-      } else {
-        return null; // unknown identifier
-      }
-    }
-    const tail = src.slice(last);
-    rest += tail;
-    compiled += tail;
-    // Everything that is not an identifier must be numeric syntax ("e" only
-    // ever appears here as part of scientific notation such as 1e-3).
-    if (!/^[0-9eE+\-*/%^().,\s]*$/.test(rest)) return null;
-    try {
-      // eslint-disable-next-line no-new-func
-      return new Function(
-        "x",
-        "return (" + compiled.replace(/\^/g, "**") + ");"
-      );
-    } catch (_e) {
-      return null;
-    }
+    return parseSafeMathAst(src, { allowX: true, allowMath: true, maxPow: 8 });
   }
 
   function evaluateSafeMath(raw) {
@@ -973,11 +1156,14 @@
     if (!/[0-9]/.test(s) || !/[+\-*/%^()]/.test(s)) return null;
     if (!/^[0-9+\-*/%^().,\s]+$/.test(s)) return null;
     try {
-      const normalized = s.replace(/,/g, "").replace(/\^/g, "**");
-      // Guard against exponentiation DoS (e.g. 9**9**9)
-      if ((normalized.match(/\*\*/g) || []).length > 1) return null;
-      const fn = new Function("return (" + normalized + ");");
-      const val = fn();
+      const normalized = s.replace(/,/g, "");
+      const fn = parseSafeMathAst(normalized, {
+        allowX: false,
+        allowMath: false,
+        maxPow: 1,
+      });
+      if (!fn) return null;
+      const val = fn(0);
       if (typeof val === "number" && Number.isFinite(val)) {
         const rounded = Math.round(val * 1e10) / 1e10;
         if (String(rounded) === s.replace(/\s+/g, "")) return null;
@@ -1870,10 +2056,19 @@
       safeErr +
       "</code>" +
       '<div class="btns">' +
-      "<button onclick=\"window.top.postMessage({__ibossWisp:true,tabId:'" +
-      String(tabId || "") +
-      "',action:'reload'},'*')\">Retry</button>" +
-      "</div></div></body></html>";
+      '<button id="ibossRetryBtn">Retry</button>' +
+      "</div></div>" +
+      "<script>" +
+      "document.getElementById('ibossRetryBtn').addEventListener('click',function(){" +
+      "window.top.postMessage({__ibossWisp:true,tabId:" +
+      JSON.stringify(String(tabId || "")).replace(/</g, "\\u003c") +
+      ",action:'reload'}," +
+      JSON.stringify(String(window.location.origin || "")).replace(
+        /</g,
+        "\\u003c"
+      ) +
+      ");});" +
+      "</script></body></html>";
     return URL.createObjectURL(new Blob([html], { type: "text/html" }));
   }
 
@@ -5479,7 +5674,10 @@
       const matchingTab = state.tabs.find(
         (t) => t.iframe && t.iframe.contentWindow === ev.source
       );
-      if (!matchingTab || ev.origin !== window.location.origin) return;
+      const allowedTabOrigin =
+        ev.origin === window.location.origin ||
+        Boolean(state.contentOrigin && ev.origin === state.contentOrigin);
+      if (!matchingTab || !allowedTabOrigin) return;
       if (msg.type === "ibossbad:keydown") {
         if (state.settings.panicKey && msg.key === state.settings.panicKey) {
           handleBossKeyActivation();
@@ -5489,8 +5687,12 @@
 
       if (msg.type === "ibossbad:navigation") {
         if (matchingTab) {
-          if (msg.url) matchingTab.url = msg.url;
-          if (msg.title) matchingTab.title = msg.title;
+          if (typeof msg.url === "string" && /^https?:\/\//i.test(msg.url)) {
+            matchingTab.url = msg.url;
+          }
+          if (typeof msg.title === "string" && msg.title) {
+            matchingTab.title = msg.title.slice(0, 120);
+          }
           renderTabs();
           if (matchingTab.id === state.activeTabId) {
             updateOmniboxForTab(matchingTab);

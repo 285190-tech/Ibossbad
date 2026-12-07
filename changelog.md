@@ -12,6 +12,29 @@ Second code-review pass: security fixes, robustness fixes, new regression
 suites and developer-experience cleanups.
 
 ### Security
+- Closed `PROXY_CONTENT_ORIGIN` isolation bypass where `Referer` or
+  `__unblocker_origin` let proxied pages reach reserved shell/API/SW/mirror
+  routes on the content origin, and honored trusted `X-Forwarded-Host` in
+  `isContentHostReq`.
+- Added same-origin `Origin` / `Sec-Fetch-Site` enforcement to WebSocket
+  upgrades (`/wisp/` and `/proxy/`) to block cross-site WebSocket hijacking.
+- Restricted CORS `Access-Control-Allow-Origin` rewriting in `lib/proxy.js` to
+  the proxy's own origin instead of reflecting arbitrary or `"null"` origins.
+- Filtered `Strict-Transport-Security` / `Public-Key-Pins` and scoped/filtered
+  `Set-Cookie` headers on upstream WebSocket 101 responses; dropped internal
+  `__ibossbad_*` / `__unblocker_*` upstream cookies in `lib/cookies.js` and
+  fixed `__unblocker_origin` being rewritten off `Path=/` (now `HttpOnly`).
+- Fixed trailing-dot FQDN domain-policy bypass (`blocked.com.`) and
+  IPv4-mapped IPv6 CIDR matching (`::ffff:192.0.2.0/120`) in
+  `lib/admin-manager.js` and `public/sw.js`.
+- Resolved HTTP proxy gate targets via `unblocker.resolveTargetUrl(req)` with
+  admin parity, gated `__unblocker_origin` recovery, enforced lockdown and
+  enabled flags on LootLabs start/claim, serialized `rotateAdminPassword`, and
+  closed the TOCTOU update race in `supabase/schema.sql`.
+- Fixed Unicode `İ` (U+0130) index-shift bypass and `</script >` closing tags
+  in `lib/location-rewriter.js`, `<header>` injection in `lib/client-scripts.js`,
+  unbounded `chunk_remainder` in `lib/url-prefixer.js`, and replaced the last
+  `new Function` evaluators in `public/app.js` with a recursive-descent parser.
 - Client IP resolution walks `X-Forwarded-For` from the right (first
   untrusted hop) instead of trusting the spoofable left-most entry; non-IP
   header values are rejected and IP-keyed maps use null prototypes.

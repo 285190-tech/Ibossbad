@@ -73,8 +73,11 @@ Then restart. On boot the server hydrates saved bans/keys/roles/config from
 
 In *Authentication → Providers*, enable **Email**. Decide whether to require
 email confirmation. The signup flow handles the "confirm your email first"
-case. Account sign-in still requires the site passcode (or a valid 12h key)
-unless the account already has a VIP/MOD/ADMIN role.
+case. Password login via `/api/auth/login` always requires the site passcode
+(or a valid 12h key) unless the caller already has an active admin session;
+verified JWT session exchange via `/api/auth/token-session` allows accounts
+that already have a VIP/MOD/ADMIN role to resume without re-entering the
+passcode.
 
 ## Security notes
 

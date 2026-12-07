@@ -670,7 +670,7 @@ function decodeScramjetTarget(requestUrl) {
 function isBlockedTarget(targetUrl) {
   if (!shieldEnabled || !targetUrl) return false;
   try {
-    const h = new URL(targetUrl).hostname.toLowerCase();
+    const h = new URL(targetUrl).hostname.toLowerCase().replace(/\.+$/, "");
     if (!h) return false;
     if (AD_BLOCK_SET.has(h)) return true;
     let dot = h.indexOf(".");
@@ -798,6 +798,40 @@ async function storeInAssetCache(cacheKey, respClone) {
         }
       })();
       body = counter.readable;
+    } else if (
+      respClone.body &&
+      typeof respClone.body.getReader === "function"
+    ) {
+      // Bound chunked responses incrementally so a huge transfer without
+      // Content-Length cancels immediately instead of buffering unbounded RAM.
+      const reader = respClone.body.getReader();
+      sourceReader = reader;
+      const chunks = [];
+      let total = 0;
+      for (;;) {
+        const next = await reader.read();
+        if (next.done) break;
+        const part = next.value;
+        total += part.byteLength;
+        if (total > MAX_SINGLE_ASSET_BYTES) {
+          try {
+            await reader.cancel();
+          } catch (_e) {}
+          return;
+        }
+        chunks.push(part);
+      }
+      sourceReader = null;
+      if (total === 0) return;
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        merged.set(chunks[i], offset);
+        offset += chunks[i].byteLength;
+      }
+      byteLen = total;
+      await evictFor(byteLen);
+      body = merged;
     } else {
       const buf = await respClone.arrayBuffer();
       byteLen = buf.byteLength;
@@ -1024,10 +1058,16 @@ async function handleScramjetFetch(event) {
         /^https?:\/\/(?:monkeygg2\.github\.io|pijgalk\.desarrollos-lowcost\.com)\/games\/(.*)$/i
       );
       if (mggMatch) {
-        return Response.redirect(
-          self.location.origin + "/mgg-games/" + mggMatch[1],
-          302
-        );
+        const mggRel = mggMatch[1];
+        const hasTraversal =
+          mggRel.indexOf("\\") !== -1 ||
+          /(?:^|\/)\.\.(?:\/|[?#]|$)/.test(mggRel);
+        if (!hasTraversal) {
+          return Response.redirect(
+            self.location.origin + "/mgg-games/" + mggRel,
+            302
+          );
+        }
       }
     }
 
@@ -1108,10 +1148,14 @@ async function handleScramjetFetch(event) {
       } catch (_e2) {}
     }
 
+    const declaredRespBytes = Number(
+      (resp && resp.headers && resp.headers.get("content-length")) || 0
+    );
     if (
       assetCacheKey &&
       resp &&
       resp.status === 200 &&
+      declaredRespBytes <= MAX_SINGLE_ASSET_BYTES &&
       !resp.headers.has("content-range") &&
       !/\b(no-store|private)\b/i.test(resp.headers.get("cache-control") || "")
     ) {
