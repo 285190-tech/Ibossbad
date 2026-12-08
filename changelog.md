@@ -6,10 +6,57 @@ of this repository: https://github.com/285190-tech/Ibossbad/releases
 (The upstream [node-unblocker](https://github.com/nfriedly/node-unblocker) wiki
 changelog no longer applies to this fork.)
 
-## Unreleased
+## Unreleased — third review pass
 
-Second code-review pass: security fixes, robustness fixes, new regression
-suites and developer-experience cleanups.
+Correctness fixes, dependency/patch hardening, operational tests and DX
+cleanups.
+
+### Fixed
+- **Disabling the passcode now actually opens the gate.** With
+  `PROXY_PASSCODE=""`, `DISABLE_PASSCODE=true`, or an empty admin passcode
+  override, `/api/status` reported `passcodeEnabled:false` but still required a
+  session, so the shell rendered a gate with no passcode tab and every
+  `/proxy/`, `/scramjet/`, `/mgg-games/`, `/api/chat`, `/api/check-url` and
+  `/api/safe-download` request answered `401`. "No passcode configured" is now
+  treated as unlocked everywhere `verifyAccountGateAccess()` already did, and a
+  startup notice makes an accidentally-open instance visible in the logs.
+- Unknown `/api/*` paths answer `404` JSON instead of the proxy's HTML 404 page,
+  so a mistyped route name no longer surfaces as a JSON parse error in API
+  clients and the shell.
+- The presence heartbeat no longer synthesizes an `admin`/`admin-local` session
+  for every visitor on an open (passcode-less) instance, which used to make
+  anonymous users look like administrators in the live-users panel.
+- The `/api/health` ban/rate-limit exemption now matches the exact path instead
+  of any prefix beginning with `/api/health`.
+
+### Changed
+- `@mercuryworkshop/libcurl-transport` and `@mercuryworkshop/epoxy-transport`
+  are pinned to exact versions and the runtime patch moved to
+  `lib/vendor-patches.js`, which validates the upstream bundle shape and refuses
+  to serve a patch that would throw in the browser (a caret bump used to be able
+  to break the transport silently). Covered by `test/vendor_patches_spec.js`.
+- `npm start` now loads `.env` from the repository root through
+  `scripts/start.js`/`lib/load-env.js` (existing environment values win), so
+  `cp .env.example .env && npm start` behaves as documented. `node server.js`
+  remains the bare, env-injecting entry point for Docker/systemd.
+- Minimum Node is now 20.6.0 (the release that added `--env-file`), and
+  CONTRIBUTING notes that Node 21 is unsupported by `tap`.
+
+### Added
+- `SECURITY.md` with the private reporting channel, in-scope/out-of-scope lists
+  and the accepted, documented limitations.
+- `test/health_and_gate_spec.js` (healthcheck contract, ban exemption, JSON API
+  404s, gate open/closed behavior) and `test/load_env_spec.js`.
+- `.github/dependabot.yml` (grouped weekly npm updates, monthly action updates,
+  with the byte-patched transports and the ESLint/Prettier major migrations
+  held back for review) and a CI job that builds the Docker image and boots it
+  against its own healthcheck.
+- `.editorconfig` matching the existing Prettier settings.
+
+## Unreleased — second review pass
+
+Security fixes, robustness fixes, new regression suites and
+developer-experience cleanups.
 
 ### Security
 - Closed `PROXY_CONTENT_ORIGIN` isolation bypass where `Referer` or

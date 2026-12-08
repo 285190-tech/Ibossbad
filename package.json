@@ -5,12 +5,12 @@
   "version": "9.1.0",
   "repository": "https://github.com/285190-tech/Ibossbad.git",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.6.0"
   },
   "dependencies": {
     "@mercuryworkshop/bare-mux": "^2.1.9",
-    "@mercuryworkshop/epoxy-transport": "^2.1.29",
-    "@mercuryworkshop/libcurl-transport": "^1.5.2",
+    "@mercuryworkshop/epoxy-transport": "2.1.29",
+    "@mercuryworkshop/libcurl-transport": "1.5.2",
     "@mercuryworkshop/scramjet": "^1.1.0",
     "@mercuryworkshop/wisp-js": "^0.5.4",
     "acorn": "^8.19.0",
@@ -45,8 +45,8 @@
     "ws": "^8.23.1"
   },
   "scripts": {
-    "start": "node server.js",
-    "start:env": "node --env-file=.env server.js",
+    "start": "node scripts/start.js",
+    "start:env": "node scripts/start.js",
     "watch": "nodemon --watch lib --watch test --watch server.js --watch scripts --ignore examples --ignore public/assets --ext js,json --exec \"npm run lint && npm run test-spec\"",
     "test": "npm run lint && npm run check:catalog && npm run test-spec",
     "lint": "eslint .",

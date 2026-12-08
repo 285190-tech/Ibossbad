@@ -19,6 +19,9 @@ Tests and Style
   with `npm audit --omit=dev --audit-level=moderate`; development dependency
   advisories are not covered by that gate and still need review.
 
+* Node 21 is not supported by the test runner (`tap` accepts Node 20 LTS and
+  22+), so use Node 22 from `.nvmrc` for local work; CI covers 20 and 22.
+
 * Run `npm test` before opening a pull request. It runs ESLint (with Prettier),
   the game-catalog preflight (`npm run check:catalog`), and the full `tap` spec
   suite. CI (`.github/workflows/node.js.yml`) runs the same commands on Node 20
@@ -31,3 +34,22 @@ Tests and Style
 * Never commit live secrets (passcodes, admin passwords, session secrets,
   Supabase service keys). Production configuration belongs in environment
   variables — see the table in `readme.md`.
+
+* `@mercuryworkshop/libcurl-transport` and `@mercuryworkshop/epoxy-transport`
+  are pinned to exact versions because `lib/vendor-patches.js` appends code to
+  their bundles at runtime. To upgrade either one, bump the pin, update the
+  patch if the bundle shape changed, and run
+  `npx tap test/vendor_patches_spec.js` — it fails with an actionable message
+  when the symbols the patch relies on disappear.
+
+* Adding a new server directory or top-level file? Check `Dockerfile` (the image
+  copies an explicit list, not the working tree) — CI builds and boots the image
+  to catch a missed `COPY`.
+
+
+Security reports
+================
+
+Do not open a public issue for a vulnerability. Follow
+[`SECURITY.md`](SECURITY.md) (GitHub private security advisories) and include the
+deployment shape and a minimal reproduction.
