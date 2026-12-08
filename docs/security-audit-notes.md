@@ -358,3 +358,43 @@
   added `rel="noopener noreferrer"` to export links in `public/admin-panel.js`;
   and bounded chunked asset caching plus `mggMatch` traversal checks in
   `public/sw.js`.
+
+## 2026-12-08 third review pass
+
+- **"No passcode" now means "gate open", everywhere.** `verifyAccountGateAccess`
+  already allowed account signup/login when no passcode was configured, but
+  `isAuthenticated()` still demanded a session. An operator following the
+  documented "set `PROXY_PASSCODE` to an empty string to disable the gate" ended
+  up with a shell gated behind a hidden passcode tab and `401`s on every
+  `/proxy/`, `/scramjet/`, `/mgg-games/` and gate-protected `/api/*` route.
+  `isAuthenticated()` and `/api/status` now treat an empty effective passcode as
+  unlocked, and startup logs a notice so an accidentally-open instance is
+  visible. Maintenance Lockdown is unaffected: it is enforced separately and
+  still refuses non-admin proxy requests while active.
+- **Vendored transport patches are validated and pinned.** `lib/app.js` appends
+  JavaScript text to `@mercuryworkshop/libcurl-transport` and
+  `@mercuryworkshop/epoxy-transport` bundles at load time. Nothing verified that
+  the appended patch could still run, and `package.json` used caret ranges, so a
+  routine dependency update could have produced a bundle that throws on import —
+  a failure visible only in a browser console, long after deployment. The patch
+  now lives in `lib/vendor-patches.js`, both packages are pinned exactly, and
+  `createVendorBundles()` aborts startup with an actionable message when the
+  upstream symbols (`LibcurlClient`, `EpoxyTransport.prototype.init`) change.
+  `test/vendor_patches_spec.js` covers the pins and the guard.
+- **API surface consistency.** Unmatched `/api/*` paths answer `404` JSON rather
+  than the proxy's HTML error page; the `/api/health` ban/rate-limit exemption is
+  an exact-path match instead of a `/api/health*` prefix match; and the presence
+  heartbeat no longer assigns a synthetic `admin-local`/`admin` identity to
+  anonymous visitors, which previously mislabelled them as administrators in the
+  live-users panel on open instances.
+- **Development dependency advisories remain dev-only.** `npm audit --omit=dev`
+  reports no vulnerabilities. The dev tree still reports `tar` (high) and
+  `minimatch` (moderate) advisories through `tap`/`nodemon`/ESLint transitive
+  dependencies. They are reachable only when npm unpacks packages during install
+  or test runs, and the fixed `tar` 8.x line is not compatible with the `pacote`
+  major that `tap` depends on today. `.github/dependabot.yml` now tracks both
+  trees so the bump happens with a CI run when upstream releases a compatible
+  version.
+- **Node floor corrected.** `engines.node` is `>=20.6.0`, the release that added
+  `--env-file`, which the documentation offers as an alternative to `npm start`;
+  `tap` supports Node 20 LTS and 22+, not 21.

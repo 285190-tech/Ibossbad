@@ -38,3 +38,42 @@ jobs:
     - name: Production dependency audit gate
       run: npm audit --omit=dev --audit-level=moderate
     - run: npm test
+
+  # The Dockerfile is the only supported deployment artifact besides a bare
+  # `node server.js`, and a COPY that misses a new directory (for example a
+  # module added under lib/) only fails at container start. Build the image and
+  # boot it once so Docker/compose regressions fail in CI instead of on a host.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+    - uses: docker/setup-buildx-action@v3
+    - name: Build image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        push: false
+        load: true
+        tags: ibossbad:ci
+        cache-from: type=gha,scope=ibossbad
+        cache-to: type=gha,mode=max,scope=ibossbad
+    - name: Boot the image and probe the healthcheck
+      run: |
+        set -euo pipefail
+        docker run -d --name ibossbad-ci \
+          -e DISABLE_PASSCODE=true \
+          -e SESSION_SECRET=ci-only-secret-not-a-real-deployment \
+          -e ADMIN_PASSWORD=ci-only-admin-password \
+          -p 18080:8080 ibossbad:ci
+        # The image ships a HEALTHCHECK; give it a moment to go healthy.
+        for attempt in $(seq 1 30); do
+          status=$(docker inspect -f '{{.State.Health.Status}}' ibossbad-ci)
+          if [ "$status" = "healthy" ]; then break; fi
+          if [ "$status" = "unhealthy" ]; then break; fi
+          sleep 2
+        done
+        docker inspect -f '{{.State.Health.Status}}' ibossbad-ci
+        docker logs ibossbad-ci
+        curl -fsS http://127.0.0.1:18080/api/health
+        docker rm -f ibossbad-ci

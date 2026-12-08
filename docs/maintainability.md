@@ -95,9 +95,19 @@ Current stack: ESLint `^7` with `.eslintrc.js`, `eslint-plugin-node`
 - ✅ CSV export hardening (quoting + formula neutralization) — landed in 9.1.0.
 - ✅ Graceful shutdown + `startServer` export — landed in 9.1.0.
 - ✅ Recursive spec discovery, repo-hygiene and middleware unit specs — landed.
+- ✅ Two more low-coupling modules extracted with their own specs:
+  `lib/vendor-patches.js` (the runtime Scramjet transport patch, with an
+  upstream-shape guard covered by `test/vendor_patches_spec.js`) and
+  `lib/load-env.js` (the `.env` reader behind `npm start`, covered by
+  `test/load_env_spec.js`).
 - ⏳ Module split — scoped above, follow-up PRs. Current sizes:
-  `lib/app.js` ~5,000 lines, `lib/admin-manager.js` ~2,600,
-  `public/app.js` ~5,500, `public/admin-panel.js` ~1,550.
+  `lib/app.js` ~5,100 lines, `lib/admin-manager.js` ~2,700,
+  `public/app.js` ~5,700, `public/admin-panel.js` ~1,550. Every subset moved so
+  far kept the existing regression specs green, which is the intended cadence.
+- ⏳ Dependency advisories in the dev tree (`tar` <8 via `tap`'s `pacote`,
+  `minimatch` via `nodemon`/ESLint) cannot be fixed from this repository until
+  those upstreams widen their ranges; `.github/dependabot.yml` tracks them and
+  the production tree stays at zero advisories (`npm audit --omit=dev`).
 - ⏳ ESLint 9 / Prettier 3 migration — scoped above, follow-up PR. The
   formatting-only `prettier --write` pass must not be mixed into a logic
   change: Prettier 2 already disagrees with parts of `readme.md` and

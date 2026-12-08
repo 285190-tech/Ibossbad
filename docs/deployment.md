@@ -8,22 +8,34 @@ relies on as defense in depth.
 
 ## Environment
 
-Copy [`.env.example`](../.env.example) to `.env` and fill it in. The server
-reads `process.env` directly and does **not** auto-load `.env`. Options:
+Copy [`.env.example`](../.env.example) to `.env` and fill it in. Options:
 
 ```bash
-# Node 20.6+ built-in env file support
+# npm start reads .env from the repository root when it exists
+npm start
+
+# bare entry point: does NOT read .env, so pass it explicitly (Node 20.6+)
 node --env-file=.env server.js
 
 # or export into the environment
-set -a; . ./.env; set +a; npm start
+set -a; . ./.env; set +a; node server.js
 ```
+
+`npm start` runs `scripts/start.js`, which loads `.env` with
+`lib/load-env.js`: existing environment variables always win, quotes and
+trailing comments are handled, and a malformed line aborts startup with its file
+and line number. Docker, compose and systemd inject the environment themselves
+and keep using `node server.js`, so they are unaffected.
 
 At minimum set `PROXY_PASSCODE`, a unique `ADMIN_PASSWORD` of at least 12
 characters, and a stable `SESSION_SECRET` (otherwise every restart invalidates
 all sessions). Production startup rejects the committed `ibossadmin` default as
 well as any shorter password; the weak-password override is for local testing
 only.
+
+An empty `PROXY_PASSCODE` (or `DISABLE_PASSCODE=true`) opens the gate to anyone
+who can reach the port. That is intentional for local use, and the server logs a
+notice at startup so an accidentally-open deployment is visible in the logs.
 
 ## Docker / Compose
 

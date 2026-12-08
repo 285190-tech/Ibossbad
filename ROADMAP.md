@@ -91,7 +91,7 @@ Items 1–100 are the original approved backlog and will be delivered in phases 
 76. [ ] Offer a guest workspace that does not sync or retain history.
 77. [ ] Show a privacy ledger of third-party requests and blocked trackers.
 78. [ ] Add a security-header/CSP audit report for self-hosted deployments.
-79. [ ] Add dependency vulnerability and license alerts.
+79. [~] Add dependency vulnerability and license alerts. (Production audit gate in CI plus grouped Dependabot updates for npm and GitHub Actions; a license-report step is still open.)
 80. [ ] Add a user-facing data export and account-deletion flow.
 
 ## Phase 5 — Media, cloud gaming, admin, and operations

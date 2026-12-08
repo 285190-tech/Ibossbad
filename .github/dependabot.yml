@@ -1,0 +1,53 @@
+# Automated dependency updates.
+#
+# The production tree is gated in CI by `npm audit --omit=dev --audit-level=moderate`,
+# but nothing kept it current between releases, and development advisories
+# (tap's transitive `tar`, `minimatch` under nodemon/eslint) were only visible if
+# someone ran `npm audit` locally. Dependabot opens a PR per group so the
+# existing test-and-lint gate decides whether it can merge.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+      include: scope
+    labels:
+      - dependencies
+    groups:
+      # Patch/minor updates of runtime and tooling dependencies move together so
+      # one CI run covers them.
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # These two bundles are byte-patched at runtime by lib/vendor-patches.js
+      # and pinned exactly in package.json. A patch/minor bump can rename the
+      # symbols the patch appends to, so upgrades must be reviewed by hand
+      # (update the patch, then run test/vendor_patches_spec.js).
+      - dependency-name: "@mercuryworkshop/libcurl-transport"
+      - dependency-name: "@mercuryworkshop/epoxy-transport"
+      # ESLint 7 -> 9 and Prettier 2 -> 3 need the coordinated migration scoped
+      # in docs/maintainability.md; a lone major bump would break `npm run lint`.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "prettier"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - github-actions

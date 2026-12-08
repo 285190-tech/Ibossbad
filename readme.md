@@ -47,13 +47,20 @@ Ibossbad is a self-hosted stealth web browser, cloud gaming & media hub, product
 npm ci
 npm test
 cp .env.example .env   # edit passcode, admin password, session secret
-npm run start:env      # loads .env, i.e. node --env-file=.env server.js
+npm start              # loads .env when present, then boots the server
 ```
 
-Note: `npm start` (`node server.js`) does **not** read `.env`; the server only
-sees variables that are already exported. Use `npm run start:env` (Node 20.6+)
-or `set -a; . ./.env; set +a; npm start` to get the edited `.env` into the
-process, or use Docker/compose `env_file`.
+`npm start` runs `scripts/start.js`, which reads `.env` from the repository root
+if it exists and then boots `server.js`. Variables already present in the
+environment always win, so exported values and orchestrator injection are never
+overridden. A malformed `.env` line fails at startup with its file and line
+number instead of being silently ignored.
+
+`node server.js` remains the bare entry point and does **not** read `.env` — use
+it for Docker, systemd, or any orchestrator that injects the environment itself
+(`docker run --env-file .env`, compose `env_file`, `EnvironmentFile=`). Node
+20.6+ is the minimum supported runtime (`node --env-file=.env server.js` also
+works if you prefer the built-in flag).
 
 `npm test` also runs the catalog/cover preflight (`npm run check:catalog`). See [`ROADMAP.md`](ROADMAP.md) for the approved 100-item product backlog and phase status, [`docs/deployment.md`](docs/deployment.md) for Docker/compose/systemd and reverse-proxy setup, and [`docs/supabase-setup.md`](docs/supabase-setup.md) to enable cloud accounts/sync on your own Supabase project.
 
@@ -64,7 +71,7 @@ Configure production credentials via environment variables (never commit live se
 | `PORT`              | HTTP/WebSocket listen port (default `8080`)                                             |
 | `PROXY_PASSCODE`    | Site access gate passcode (set empty string `""` to disable the passcode gate). Note: the variable is `PROXY_PASSCODE`, **not** `PASSCODE` |
 | `DISABLE_PASSCODE`  | Set to `true` to disable the passcode gate outright (equivalent to an empty `PROXY_PASSCODE`) |
-| `REQUIRE_AUTH`      | Set to `false` to allow unauthenticated proxy use (the gate still applies to admin routes) |
+| `REQUIRE_AUTH`      | Set to `false` to allow unauthenticated proxy use (the gate still applies to admin routes). It is only meaningful **while a passcode or 12h key is configured**: with no passcode the gate is open and the server logs a warning at startup |
 | `ADMIN_PASSWORD`    | Administrator password for `iboss://admin` and Admin Gate recovery. Local development defaults to a built-in password; production refuses to start with that publicly known default or any password shorter than 12 characters. Set a unique secret (`IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD=1` is only for local testing). Cloud admin-state sync remains disabled while the built-in default is active |
 | `SESSION_SECRET`    | HMAC secret used to sign session and admin cookies. If unset, a random per-process secret is generated and all cookies are invalidated on restart |
 | `TRUSTED_PROXIES`   | Comma-separated IPs/CIDRs of reverse proxies in front of the app. `X-Forwarded-For`/`CF-Connecting-IP`/`X-Real-IP` are honored only from these peers (default: loopback only), so clients cannot spoof their IP to evade bans or rate limits |
@@ -88,6 +95,12 @@ Configure production credentials via environment variables (never commit live se
 Server-side fetches are public-unicast-only by default: the legacy `/proxy/` HTTP/HTTPS and WebSocket paths, self-hosted `/wisp/` relay, MGG mirrors, safe downloads, external game checks, configured Supabase requests, and admin webhooks filter DNS answers and pin the selected address. The self-hosted Wisp relay rejects private/reserved targets, pins its filtered DNS result, **and enforces the admin domain whitelist/blacklist per CONNECT**; legacy `/proxy/` WebSocket upgrades apply the same domain policy. Bans, kicks, and Maintenance Lockdown also disconnect live relay/WebSocket tunnels, not just future requests. The browser's connection to an external Wisp relay is controlled by that relay operator, not by this app. Node's current outbound requests do not automatically follow redirects; any future redirect-following code must revalidate and pin every hop.
 
 For trusted local development only, `createApp({ allowPrivateProxyTargets: true })` permits private targets through the legacy `/proxy/` route, `createApp({ allowPrivateMggTargets: true })` permits private MGG mirrors, and `createApp({ allowPrivateDownloadTargets: true })` permits private safe-download targets for local fixtures. Do not enable any of these on a public instance. Custom `httpAgent`/`httpsAgent` objects require `trustCustomProxyAgents: true` (or the proxy private-target opt-in) because custom agents can bypass the default egress checks; `requestMiddleware` is trusted executable code with the same responsibility. Supabase requests and webhooks remain public-only. See [`docs/server-egress.md`](docs/server-egress.md) for policy boundaries and [`docs/deployment.md`](docs/deployment.md) for Docker/compose/systemd, reverse-proxy trust, and graceful shutdown.
+
+## Reporting security issues
+
+Please do not open a public issue for a vulnerability. See
+[`SECURITY.md`](SECURITY.md) for the private reporting channel, scope, and the
+list of documented, accepted limitations before you report them.
 
 ## License
 

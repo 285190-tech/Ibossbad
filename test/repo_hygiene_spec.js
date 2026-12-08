@@ -188,3 +188,112 @@ test("the Supabase guide documents the required seeding step", function (t) {
   );
   t.end();
 });
+
+test("the repository documents how to report a vulnerability", function (t) {
+  var security;
+  try {
+    security = read("SECURITY.md");
+  } catch (_err) {
+    t.fail("SECURITY.md is missing");
+    return t.end();
+  }
+  t.match(
+    security,
+    /Report a vulnerability/,
+    "the private reporting channel is named"
+  );
+  t.match(security, /In scope/, "the in-scope list is documented");
+  t.match(security, /Out of scope/, "the out-of-scope list is documented");
+  t.match(
+    security,
+    /docs\/security-audit-notes\.md/,
+    "accepted limitations link to the audit notes instead of being re-reported"
+  );
+  t.match(
+    read("readme.md"),
+    /SECURITY\.md/,
+    "the readme points at the security policy"
+  );
+  t.match(
+    read("CONTRIBUTING.md"),
+    /SECURITY\.md/,
+    "contributors are told where to report a vulnerability"
+  );
+  t.end();
+});
+
+test("dependency updates are automated without breaking the vendor patches", function (t) {
+  var dependabot = read(".github/dependabot.yml");
+  t.match(dependabot, /package-ecosystem: npm/, "npm updates are tracked");
+  t.match(
+    dependabot,
+    /package-ecosystem: github-actions/,
+    "action updates are tracked"
+  );
+  t.match(
+    dependabot,
+    /dependency-name: "@mercuryworkshop\/libcurl-transport"/,
+    "the byte-patched transports are held back for review"
+  );
+  t.match(
+    dependabot,
+    /dependency-name: "@mercuryworkshop\/epoxy-transport"/,
+    "both byte-patched transports are held back"
+  );
+  t.end();
+});
+
+test("CI builds and boots the deployment image", function (t) {
+  var workflow = read(".github/workflows/node.js.yml");
+  t.match(
+    workflow,
+    /docker\/build-push-action/,
+    "the Dockerfile is built on every run"
+  );
+  t.match(
+    workflow,
+    /docker inspect -f '\{\{\.State\.Health\.Status\}\}'/,
+    "the image healthcheck is asserted after boot"
+  );
+  t.match(
+    workflow,
+    /curl -fsS http:\/\/127\.0\.0\.1:18080\/api\/health/,
+    "the booted container answers /api/health"
+  );
+  t.end();
+});
+
+test("npm start loads .env without changing the bare entry point", function (t) {
+  var pkg = JSON.parse(read("package.json"));
+  t.match(pkg.scripts.start, /scripts\/start\.js/, "npm start uses the loader");
+  t.match(
+    read("Dockerfile"),
+    /^CMD \["node", "server\.js"\]$/m,
+    "the image still uses the bare entry point (env comes from the orchestrator)"
+  );
+  t.match(
+    read("lib/load-env.js"),
+    /if \(env\[key\] !== undefined\) return;/,
+    "existing environment variables are never overwritten"
+  );
+  t.end();
+});
+
+test("the passcode-free case is documented as open", function (t) {
+  t.match(
+    read("readme.md"),
+    /with no passcode the gate is open/i,
+    "the readme explains what an empty passcode means"
+  );
+  t.match(
+    read(".env.example"),
+    /the gate is OPEN to anyone/i,
+    ".env.example warns next to the setting"
+  );
+  t.match(
+    read("lib/app.js"),
+    /no passcode is configured/,
+    "the server logs a startup notice for an open instance"
+  );
+  t.end();
+});
