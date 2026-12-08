@@ -17,7 +17,7 @@ Ibossbad is a self-hosted stealth web browser, cloud gaming & media hub, product
 ### 2. Built-In `iboss://` Internal Hubs
 
 - `iboss://newtab` — **Refurbished Dashboard** with live Session Pulse telemetry, Visual Bento Hub cards, Quick Launch grid, and 1-click Wallpaper Switcher.
-- `iboss://games` — **207+ HTML5, Unity WebGL & Ruffle Flash Games** via the `/mgg-games/` direct mirror with nightly mirror health checks, per-game availability/last-checked badges, ordered mirror failover, **⭐ Favorites**, **🕒 Recently Played**, **🎲 Surprise Me**, game details/cover-source notes, and a reversible hidden-titles filter.
+- `iboss://games` — **260+ HTML5, Unity WebGL, Ruffle Flash & online games** via the `/mgg-games/` direct mirror with nightly mirror health checks, per-game availability/last-checked badges, ordered mirror failover, **⭐ Favorites**, **🕒 Recently Played**, **🎲 Surprise Me**, game details/cover-source notes, and a reversible hidden-titles filter.
 - `iboss://cinecloud` — **Cine-Cloud OS Hub** featuring **106 AAA PC Cloud Titles**, **⭐ Favorites**, **🎲 Surprise Pick**, **Gamepad D-Pad/Stick Navigation**, and **9 Interactive Canvas Particle Modes**.
 - `iboss://launchpad` — **Focus & Productivity Launchpad** with a **Pomodoro Study Timer**, **Cloud-Synced Quick Tasks**, and a **Procedural WebAudio Ambient Focus Mixer** (Brown Noise, Soft Rain, Deep Space Drone).
 - `iboss://servers` — **Unblocked Server Finder** with live binary WISP v1/v2 round-trip latency benchmarks.
@@ -100,7 +100,7 @@ traffic — `/`, scripts and styles under `/ui/`, `/vendor/`, `/scram`, `/scramj
 `/baremux`, `/libcurl`, `/epoxy`, `sw.js`, the manifest, and the read-only
 `/api/status`, `/api/games`, `/api/chat` and `/api/presence/heartbeat` polls —
 is metered in a separate shell bucket with a 20× ceiling so that loading the
-catalog (207 covers) or running several tabs behind one NAT address cannot lock
+catalog (266 covers) or running several tabs behind one NAT address cannot lock
 the UI out. Proxied content, downloads, chat posts and auth attempts keep the
 strict budget, and a `429` now carries the real time left in the window in both
 `Retry-After` and JSON `retryAfterSec`.

@@ -4,7 +4,7 @@
 //
 // The global limiter (admin panel → `rateLimitPerMin`, default 240/min) used to
 // charge *every* request on an IP to one bucket: shell scripts, styles, vendor
-// bundles, 207 game covers, the `/api/status` bootstrap, the 4.5 s presence
+// bundles, 266 game covers, the `/api/status` bootstrap, the 4.5 s presence
 // heartbeat and the chat poll, plus all proxied traffic. One catalog visit or a
 // few tabs behind a single school NAT therefore exhausted the window and the
 // server answered 429 for the shell, for `/api/status`, and for the tunnel

@@ -105,6 +105,204 @@
       "fortnite",
     ]),
     ext("Wikipedia", "https://en.wikipedia.org/", "apps", ["wiki"]),
+    ext("Agar.io", "https://agar.io/", "action", ["agar", "io", "multiplayer"]),
+    ext("Bonk.io", "https://bonk.io/", "action", [
+      "bonk",
+      "physics",
+      "multiplayer",
+    ]),
+    ext("Diep.io", "https://diep.io/", "action", [
+      "tanks",
+      "io",
+      "multiplayer",
+    ]),
+    ext("Fallen London", "https://www.fallenlondon.com/", "escape", [
+      "story",
+      "browser rpg",
+    ]),
+    ext("Free Rider HD", "https://www.freeriderhd.com/", "sports", [
+      "bikes",
+      "track editor",
+    ]),
+    ext("Gartic Phone", "https://garticphone.com/", "puzzle", [
+      "drawing",
+      "party",
+    ]),
+    ext("Gartic.io", "https://gartic.io/", "puzzle", ["drawing", "guessing"]),
+    ext("Hole.io", "https://hole-io.com/", "arcade", ["hole", "io"]),
+    ext("Isleward", "https://play.isleward.com/", "action", [
+      "mmo",
+      "pixel rpg",
+    ]),
+    ext("Lichess", "https://lichess.org/", "puzzle", ["chess", "strategy"]),
+    ext("Little Alchemy 2", "https://littlealchemy2.com/", "puzzle", [
+      "crafting",
+      "alchemy",
+    ]),
+    ext("Little Big Snake", "https://littlebigsnake.com/", "action", [
+      "snake",
+      "io",
+    ]),
+    ext("Minecraft Classic", "https://classic.minecraft.net/", "minecraft", [
+      "minecraft",
+      "sandbox",
+    ]),
+    ext("Minesweeper Online", "https://minesweeper.online/", "puzzle", [
+      "minesweeper",
+    ]),
+    ext(
+      "Pac-Man",
+      "https://www.google.com/logos/2010/pacman10-i.html",
+      "arcade",
+      ["pacman", "maze"]
+    ),
+    ext("Paper.io 2", "https://paper-io.com/", "action", ["territory", "io"]),
+    ext("PlayingCards.io", "https://playingcards.io/", "puzzle", [
+      "cards",
+      "multiplayer",
+    ]),
+    ext("Quick, Draw!", "https://quickdraw.withgoogle.com/", "puzzle", [
+      "drawing",
+      "ai",
+    ]),
+    ext("Shell Shockers", "https://shellshock.io/", "action", [
+      "fps",
+      "eggs",
+      "shooter",
+    ]),
+    ext("Skribbl.io", "https://skribbl.io/", "puzzle", ["drawing", "party"]),
+    ext("Slither.io", "https://slither.io/", "action", [
+      "slither",
+      "snake",
+      "io",
+    ]),
+    ext("Solitaired", "https://solitaired.com/", "puzzle", [
+      "solitaire",
+      "cards",
+    ]),
+    ext("Sudoku.com", "https://sudoku.com/", "puzzle", ["sudoku", "numbers"]),
+    ext("TETR.IO", "https://tetr.io/", "arcade", ["tetris", "blocks"]),
+    ext("Tetris", "https://tetris.com/play-tetris", "arcade", [
+      "blocks",
+      "puzzle",
+    ]),
+    ext("TimeGuessr", "https://timeguessr.com/", "puzzle", [
+      "history",
+      "geography",
+    ]),
+    ext("Wormate.io", "https://wormate.io/", "action", ["snake", "io"]),
+    ext(
+      "World's Hardest Game",
+      "https://www.coolmathgames.com/0-worlds-hardest-game",
+      "puzzle",
+      ["platformer", "challenge"]
+    ),
+    ext("24/7 Checkers", "https://www.247checkers.com/", "puzzle", [
+      "checkers",
+      "draughts",
+    ]),
+    ext("24/7 Mahjong", "https://www.247mahjong.com/", "puzzle", [
+      "mahjong",
+      "tiles",
+    ]),
+    ext("AdventureQuest Worlds", "https://www.aq.com/", "action", [
+      "aqw",
+      "mmo",
+    ]),
+    ext("Antimatter Dimensions", "https://ivark.github.io/", "idle", [
+      "incremental",
+      "idle",
+    ]),
+    ext("Backgammon", "https://www.backgammon.org/", "puzzle", ["board game"]),
+    ext("BuildNow GG", "https://buildnow.gg/", "action", ["fps", "building"]),
+    ext("City Guesser", "https://virtualvacation.us/guess", "puzzle", [
+      "geography",
+      "guessing",
+    ]),
+    ext("Ev.io", "https://ev.io/", "action", ["fps", "arena shooter"]),
+    ext("GeoFS", "https://www.geo-fs.com/flight/", "sports", [
+      "flight simulator",
+      "planes",
+    ]),
+    ext("GeoGuessr", "https://www.geoguessr.com/", "puzzle", [
+      "geography",
+      "maps",
+    ]),
+    ext("Grow Cube", "https://www.coolmathgames.com/0-grow-cube", "puzzle", [
+      "grow",
+      "evolution",
+    ]),
+    ext(
+      "Grow Island",
+      "https://www.coolmathgames.com/0-grow-island",
+      "puzzle",
+      ["grow", "evolution"]
+    ),
+    ext("HaxBall", "https://www.haxball.com/", "sports", [
+      "soccer",
+      "football",
+    ]),
+    ext("Hex FRVR", "https://hex.frvr.com/", "puzzle", ["hexagon", "blocks"]),
+    ext("Jstris", "https://jstris.jezevec10.com/", "arcade", [
+      "tetris",
+      "blocks",
+    ]),
+    ext("Kittens Game", "https://kittensgame.com/web/", "idle", [
+      "incremental",
+      "strategy",
+    ]),
+    ext("Line Rider", "https://www.linerider.com/", "arcade", [
+      "drawing",
+      "physics",
+    ]),
+    ext("Little Alchemy", "https://littlealchemy.com/", "puzzle", [
+      "alchemy",
+      "crafting",
+    ]),
+    ext("Make It Meme", "https://makeitmeme.com/", "puzzle", ["meme", "party"]),
+    ext("Melvor Idle", "https://melvoridle.com/", "idle", [
+      "rpg",
+      "incremental",
+    ]),
+    ext("OpenFront.io", "https://openfront.io/", "action", [
+      "strategy",
+      "multiplayer",
+    ]),
+    ext("Poptropica", "https://www.poptropica.com/", "escape", [
+      "adventure",
+      "islands",
+    ]),
+    ext("Red Ball 4", "https://www.coolmathgames.com/0-red-ball-4", "arcade", [
+      "platformer",
+      "ball",
+    ]),
+    ext("Reversi", "https://www.mathsisfun.com/games/reversi.html", "puzzle", [
+      "othello",
+      "strategy",
+    ]),
+    ext("Territorial.io", "https://territorial.io/", "action", [
+      "strategy",
+      "map",
+    ]),
+    ext(
+      "World's Hardest Game 2",
+      "https://www.coolmathgames.com/0-worlds-hardest-game-2",
+      "puzzle",
+      ["platformer", "challenge"]
+    ),
+    ext("Trimps", "https://trimps.github.io/", "idle", [
+      "incremental",
+      "strategy",
+    ]),
+    ext("Venge.io", "https://venge.io/", "action", ["fps", "shooter"]),
+    ext("WorldGuessr", "https://worldguessr.com/", "puzzle", [
+      "geography",
+      "maps",
+    ]),
+    ext("ZombsRoyale.io", "https://zombsroyale.io/", "action", [
+      "battle royale",
+      "io",
+    ]),
 
     // Full MonkeyGG2 Real HTML5 & Ruffle Flash Catalog
     mgg("1v1.LOL", "1v1-lol", "action", ["1v1", "build", "battle"]),
@@ -438,11 +636,15 @@
     mgg("Volley Random", "volley-random", "sports", ["volleyball", "2p"]),
     mgg("Web osu!", "web-osu", "arcade", ["osu", "rhythm"]),
     mgg("X-Trench Run", "x-trench-run", "action", ["star wars", "3d"]),
+    mgg("Where Is The Water?", "where-is-the-water", "puzzle", [
+      "water",
+      "logic",
+    ]),
     mgg("YoHoHo.io", "yohoho", "action", ["pirates", "io"]),
   ];
 
   var CATEGORIES = [
-    { id: "all", label: "All (180+)" },
+    { id: "all", label: "All (260+)" },
     { id: "featured", label: "Featured" },
     { id: "action", label: "Action & Shooter" },
     { id: "arcade", label: "Arcade & Runner" },

@@ -1,6 +1,6 @@
 # Game cover artwork
 
-This directory contains locally served WebP thumbnails for the 207 built-in games and app shortcuts in `public/games-catalog.js`. The initial bulk set was selected from web image-search results; local copies let the Games hub render without third-party image requests.
+This directory contains locally served WebP thumbnails for the 266 built-in games and app shortcuts in `public/games-catalog.js`. The initial bulk set was selected from web image-search results; local copies let the Games hub render without third-party image requests. New online games may use original, title-led local cover cards; these are catalog artwork only, not newly created games or game screenshots.
 
 ## Provenance and rights
 

@@ -205,7 +205,7 @@ test("catalog contribution and provenance guidance is linked from the readme", f
   t.match(guide, /--strict-provenance/, "strict provenance mode is documented");
   t.match(
     guide,
-    /source URL only records where the image came from,\s*not whether it may legally be redistributed/i,
+    /source URL only records where an image came from,[\s\S]{0,24}not whether it\s+may legally be redistributed/i,
     "the guide distinguishes provenance from redistribution permission"
   );
   t.end();

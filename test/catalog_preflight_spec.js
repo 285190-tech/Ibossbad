@@ -1,6 +1,8 @@
 "use strict";
 
 var childProcess = require("child_process");
+var fs = require("fs");
+var vm = require("vm");
 var path = require("path");
 var test = require("tap").test;
 
@@ -10,6 +12,126 @@ var checkScript = path.join(
   "scripts",
   "check-game-catalog.js"
 );
+
+test("catalog includes additional existing games", function (t) {
+  var catalogWindow = {};
+  vm.runInNewContext(
+    fs.readFileSync(
+      path.join(__dirname, "..", "public", "games-catalog.js"),
+      "utf8"
+    ),
+    { window: catalogWindow }
+  );
+  var games = catalogWindow.IbossGamesCatalog.builtin;
+  var newOnlineGameTitles = [
+    "Bonk.io",
+    "Diep.io",
+    "Fallen London",
+    "Free Rider HD",
+    "Gartic Phone",
+    "Gartic.io",
+    "Hole.io",
+    "Isleward",
+    "Lichess",
+    "Little Alchemy 2",
+    "Little Big Snake",
+    "Minecraft Classic",
+    "Minesweeper Online",
+    "Pac-Man",
+    "Paper.io 2",
+    "PlayingCards.io",
+    "Quick, Draw!",
+    "Shell Shockers",
+    "Skribbl.io",
+    "Solitaired",
+    "Sudoku.com",
+    "TETR.IO",
+    "Tetris",
+    "TimeGuessr",
+    "Wormate.io",
+    "World's Hardest Game",
+    "24/7 Checkers",
+    "24/7 Mahjong",
+    "AdventureQuest Worlds",
+    "Antimatter Dimensions",
+    "Backgammon",
+    "BuildNow GG",
+    "City Guesser",
+    "Ev.io",
+    "GeoFS",
+    "GeoGuessr",
+    "Grow Cube",
+    "Grow Island",
+    "HaxBall",
+    "Hex FRVR",
+    "Jstris",
+    "Kittens Game",
+    "Line Rider",
+    "Little Alchemy",
+    "Make It Meme",
+    "Melvor Idle",
+    "OpenFront.io",
+    "Poptropica",
+    "Red Ball 4",
+    "Reversi",
+    "Territorial.io",
+    "World's Hardest Game 2",
+    "Trimps",
+    "Venge.io",
+    "WorldGuessr",
+    "ZombsRoyale.io",
+  ];
+  var catalogNewOnlineGames = games.filter(function (game) {
+    return newOnlineGameTitles.indexOf(game.title) !== -1;
+  });
+  var availableCategories = catalogWindow.IbossGamesCatalog.categories.map(
+    function (category) {
+      return category.id;
+    }
+  );
+  t.equal(
+    games.length,
+    266,
+    "the catalog now has 266 real game and app entries"
+  );
+  t.same(
+    catalogNewOnlineGames
+      .map(function (game) {
+        return game.title;
+      })
+      .sort(),
+    newOnlineGameTitles.slice().sort(),
+    "all 56 additional existing games are represented"
+  );
+  t.ok(
+    catalogNewOnlineGames.every(function (game) {
+      return (
+        /^https:\/\//.test(game.url) &&
+        availableCategories.indexOf(game.category) !== -1
+      );
+    }),
+    "each new online game has a secure destination and visible category"
+  );
+  var entries = games.filter(function (game) {
+    return (
+      ["Agar.io", "Slither.io", "Where Is The Water?"].indexOf(game.title) !==
+      -1
+    );
+  });
+
+  t.same(
+    entries.map(function (game) {
+      return [game.title, game.url];
+    }),
+    [
+      ["Agar.io", "https://agar.io/"],
+      ["Slither.io", "https://slither.io/"],
+      ["Where Is The Water?", "/mgg-games/where-is-the-water/"],
+    ],
+    "real games are linked to their live site or existing hosted build"
+  );
+  t.end();
+});
 
 test("catalog preflight validates local game covers and reports provenance gaps", function (t) {
   var output = childProcess.execFileSync(
