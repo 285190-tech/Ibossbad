@@ -33,6 +33,13 @@ all sessions). Production startup rejects the committed `ibossadmin` default as
 well as any shorter password; the weak-password override is for local testing
 only.
 
+Set `NODE_ENV=production` on real deployments (the Dockerfile and compose file
+already do). It is not cosmetic: production refuses the committed default
+`ADMIN_PASSWORD` and anything shorter than 12 characters, and it serves shell
+assets with a 1-hour `Cache-Control` instead of revalidating on every load.
+A bare `node server.js`/`npm start` outside Docker leaves it unset, which means
+"development".
+
 An empty `PROXY_PASSCODE` (or `DISABLE_PASSCODE=true`) opens the gate to anyone
 who can reach the port. That is intentional for local use, and the server logs a
 notice at startup so an accidentally-open deployment is visible in the logs.
