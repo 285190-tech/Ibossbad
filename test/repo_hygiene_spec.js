@@ -58,6 +58,11 @@ test("CI workflow is least-privilege and cancels superseded runs", function (t) 
     /npm audit --omit=dev --audit-level=moderate/,
     "the production dependency audit gate is still present"
   );
+  t.match(
+    workflow,
+    /Development dependency audit \(informational\)[\s\S]*?npm audit --audit-level=moderate[\s\S]*?continue-on-error: true/,
+    "development advisories are surfaced without blocking the current toolchain"
+  );
   t.end();
 });
 
