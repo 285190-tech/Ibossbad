@@ -15,6 +15,25 @@
       "matchNote": "Uses the title logo bundled with this hosted game, not Nekki's separate Shadow Fight 2 artwork.",
       "rightsStatus": "unverified"
     },
+    "agar-io.webp": {
+      "game": "Agar.io",
+      "sourcePage": "https://fr.wikipedia.org/wiki/Fichier:Agar.io_Logo.png",
+      "matchNote": "The Agar.io logo and game-board artwork are recognizable in the cover.",
+      "rightsStatus": "unverified"
+    },
+    "slither-io.webp": {
+      "game": "Slither.io",
+      "sourcePage": "https://www.pngaaa.com/detail/4656439",
+      "matchNote": "The Slither.io title logo is visible in the image used for the cover.",
+      "rightsStatus": "unverified"
+    },
+    "where-is-the-water.webp": {
+      "game": "Where Is The Water? (MonkeyGG2-hosted build)",
+      "sourceImage": "https://github.com/MonkeyGG2/monkeygg2.github.io/blob/main/games/where-is-the-water/icon-256.png",
+      "sourcePage": "https://github.com/MonkeyGG2/monkeygg2.github.io/tree/main/games/where-is-the-water",
+      "matchNote": "Uses the 256-pixel game icon bundled with the hosted build.",
+      "rightsStatus": "unverified"
+    },
     "the-treasure.webp": {
       "game": "The Treasure",
       "developer": "KOTORINOSU",
@@ -36,6 +55,398 @@
       "sourcePage": "https://www.contezero.com/games/action/vex-5",
       "matchNote": "Artwork visibly identifies Vex 5 and shows its stick-figure platforming theme.",
       "rightsStatus": "unverified"
+    },
+    "bonk-io.webp": {
+      "game": "Bonk.io",
+      "sourcePage": "https://bonk.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "diep-io.webp": {
+      "game": "Diep.io",
+      "sourcePage": "https://diep.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "fallen-london.webp": {
+      "game": "Fallen London",
+      "sourcePage": "https://www.fallenlondon.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "free-rider-hd.webp": {
+      "game": "Free Rider HD",
+      "sourcePage": "https://www.freeriderhd.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "gartic-phone.webp": {
+      "game": "Gartic Phone",
+      "sourcePage": "https://garticphone.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "gartic-io.webp": {
+      "game": "Gartic.io",
+      "sourcePage": "https://gartic.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "hole-io.webp": {
+      "game": "Hole.io",
+      "sourcePage": "https://hole-io.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "isleward.webp": {
+      "game": "Isleward",
+      "sourcePage": "https://play.isleward.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "lichess.webp": {
+      "game": "Lichess",
+      "sourcePage": "https://lichess.org/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "little-alchemy-2.webp": {
+      "game": "Little Alchemy 2",
+      "sourcePage": "https://littlealchemy2.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "little-big-snake.webp": {
+      "game": "Little Big Snake",
+      "sourcePage": "https://littlebigsnake.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "minecraft-classic.webp": {
+      "game": "Minecraft Classic",
+      "sourcePage": "https://classic.minecraft.net/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "minesweeper-online.webp": {
+      "game": "Minesweeper Online",
+      "sourcePage": "https://minesweeper.online/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "pac-man.webp": {
+      "game": "Pac-Man",
+      "sourcePage": "https://www.google.com/logos/2010/pacman10-i.html",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "paper-io-2.webp": {
+      "game": "Paper.io 2",
+      "sourcePage": "https://paper-io.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "playingcards-io.webp": {
+      "game": "PlayingCards.io",
+      "sourcePage": "https://playingcards.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "quick-draw.webp": {
+      "game": "Quick, Draw!",
+      "sourcePage": "https://quickdraw.withgoogle.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "shell-shockers.webp": {
+      "game": "Shell Shockers",
+      "sourcePage": "https://shellshock.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "skribbl-io.webp": {
+      "game": "Skribbl.io",
+      "sourcePage": "https://skribbl.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "solitaired.webp": {
+      "game": "Solitaired",
+      "sourcePage": "https://solitaired.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "sudoku-com.webp": {
+      "game": "Sudoku.com",
+      "sourcePage": "https://sudoku.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "tetr-io.webp": {
+      "game": "TETR.IO",
+      "sourcePage": "https://tetr.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "tetris.webp": {
+      "game": "Tetris",
+      "sourcePage": "https://tetris.com/play-tetris",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "timeguessr.webp": {
+      "game": "TimeGuessr",
+      "sourcePage": "https://timeguessr.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "wormate-io.webp": {
+      "game": "Wormate.io",
+      "sourcePage": "https://wormate.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "world-s-hardest-game.webp": {
+      "game": "World's Hardest Game",
+      "sourcePage": "https://www.coolmathgames.com/0-worlds-hardest-game",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "24-7-checkers.webp": {
+      "game": "24/7 Checkers",
+      "sourcePage": "https://www.247checkers.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "24-7-mahjong.webp": {
+      "game": "24/7 Mahjong",
+      "sourcePage": "https://www.247mahjong.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "adventurequest-worlds.webp": {
+      "game": "AdventureQuest Worlds",
+      "sourcePage": "https://www.aq.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "antimatter-dimensions.webp": {
+      "game": "Antimatter Dimensions",
+      "sourcePage": "https://ivark.github.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "backgammon.webp": {
+      "game": "Backgammon",
+      "sourcePage": "https://www.backgammon.org/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "buildnow-gg.webp": {
+      "game": "BuildNow GG",
+      "sourcePage": "https://buildnow.gg/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "city-guesser.webp": {
+      "game": "City Guesser",
+      "sourcePage": "https://virtualvacation.us/guess",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "ev-io.webp": {
+      "game": "Ev.io",
+      "sourcePage": "https://ev.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "geofs.webp": {
+      "game": "GeoFS",
+      "sourcePage": "https://www.geo-fs.com/flight/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "geoguessr.webp": {
+      "game": "GeoGuessr",
+      "sourcePage": "https://www.geoguessr.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "grow-cube.webp": {
+      "game": "Grow Cube",
+      "sourcePage": "https://www.coolmathgames.com/0-grow-cube",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "grow-island.webp": {
+      "game": "Grow Island",
+      "sourcePage": "https://www.coolmathgames.com/0-grow-island",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "haxball.webp": {
+      "game": "HaxBall",
+      "sourcePage": "https://www.haxball.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "hex-frvr.webp": {
+      "game": "Hex FRVR",
+      "sourcePage": "https://hex.frvr.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "jstris.webp": {
+      "game": "Jstris",
+      "sourcePage": "https://jstris.jezevec10.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "kittens-game.webp": {
+      "game": "Kittens Game",
+      "sourcePage": "https://kittensgame.com/web/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "line-rider.webp": {
+      "game": "Line Rider",
+      "sourcePage": "https://www.linerider.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "little-alchemy.webp": {
+      "game": "Little Alchemy",
+      "sourcePage": "https://littlealchemy.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "make-it-meme.webp": {
+      "game": "Make It Meme",
+      "sourcePage": "https://makeitmeme.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "melvor-idle.webp": {
+      "game": "Melvor Idle",
+      "sourcePage": "https://melvoridle.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "openfront-io.webp": {
+      "game": "OpenFront.io",
+      "sourcePage": "https://openfront.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "poptropica.webp": {
+      "game": "Poptropica",
+      "sourcePage": "https://www.poptropica.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "red-ball-4.webp": {
+      "game": "Red Ball 4",
+      "sourcePage": "https://www.coolmathgames.com/0-red-ball-4",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "reversi.webp": {
+      "game": "Reversi",
+      "sourcePage": "https://www.mathsisfun.com/games/reversi.html",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "territorial-io.webp": {
+      "game": "Territorial.io",
+      "sourcePage": "https://territorial.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "world-s-hardest-game-2.webp": {
+      "game": "World's Hardest Game 2",
+      "sourcePage": "https://www.coolmathgames.com/0-worlds-hardest-game-2",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "trimps.webp": {
+      "game": "Trimps",
+      "sourcePage": "https://trimps.github.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "venge-io.webp": {
+      "game": "Venge.io",
+      "sourcePage": "https://venge.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "worldguessr.webp": {
+      "game": "WorldGuessr",
+      "sourcePage": "https://worldguessr.com/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
+    },
+    "zombsroyale-io.webp": {
+      "game": "ZombsRoyale.io",
+      "sourcePage": "https://zombsroyale.io/",
+      "coverOrigin": "project-created-title-card",
+      "matchNote": "Original title-led catalog cover created in this repository for this existing game; not a game screenshot or copied game artwork.",
+      "rightsStatus": "verified"
     }
   }
 }

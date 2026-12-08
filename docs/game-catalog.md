@@ -41,11 +41,16 @@ for redistribution.
 
 Add one entry to `public/assets/game-covers/sources.json` for each cover. Use the
 cover filename as the key and include the game name, a public HTTP(S) source
-page, an optional direct source image URL, and a brief factual match note. Set
-`rightsStatus` to `unverified` unless permission or a license has actually been
-checked and documented; a source URL only records where the image came from,
-not whether it may legally be redistributed. Do not infer permission from a
-publicly accessible web page or from the game being available on a mirror.
+page, an optional direct source image URL, and a brief factual match note. For
+original title-card covers made in this repository, set
+`coverOrigin` to `project-created-title-card`; `sourcePage` then identifies the
+existing game, and the match note should say that the cover is original
+catalog artwork rather than a game screenshot. Set `rightsStatus` to
+`unverified` unless the cover's reuse rights have actually been checked and
+documented; a source URL only records where an image came from, not whether it
+may legally be redistributed. Do not infer permission from a publicly
+accessible web page or from the game being available on a mirror. Cover rights
+and rights to the game itself are separate.
 
 For example:
 

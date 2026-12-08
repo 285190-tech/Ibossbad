@@ -393,7 +393,7 @@ test("Games hub search filters cached tiles without rebuilding the hub", functio
   var initialHtml = harness.container.innerHTML;
   var tiles = harness.gamesGrid.querySelectorAll(".game-tile");
 
-  t.equal(tiles.length, 207, "the full catalog is rendered once into the grid");
+  t.equal(tiles.length, 266, "the full catalog is rendered once into the grid");
   harness.searchInput.value = "btd5";
   harness.searchInput.listeners.input();
 
@@ -424,7 +424,7 @@ test("Games hub search filters cached tiles without rebuilding the hub", functio
     tiles.filter(function (tile) {
       return !tile.classList.contains("hidden");
     }).length,
-    207,
+    266,
     "clearing the query restores the cached catalog tiles"
   );
   t.end();

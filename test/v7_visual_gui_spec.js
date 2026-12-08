@@ -230,8 +230,8 @@ test("v7.0 Visual & GUI Overhaul: HD artwork banners, visual-art engine, Bento s
 
     t.equal(
       builtInCatalog.length,
-      207,
-      "Catalog includes all 207 built-in tiles"
+      266,
+      "Catalog includes all 266 built-in tiles"
     );
     t.equal(
       coverFiles.length,
