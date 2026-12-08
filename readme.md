@@ -69,10 +69,12 @@ Configure production credentials via environment variables (never commit live se
 | Variable            | Description                                                                             |
 | ------------------- | --------------------------------------------------------------------------------------- |
 | `PORT`              | HTTP/WebSocket listen port (default `8080`)                                             |
+| `NODE_ENV`          | Runtime mode. `production` enables the production policies: weak/default `ADMIN_PASSWORD` makes startup fail, and shell assets are served with a 1-hour `Cache-Control` instead of always revalidating. Docker/compose already set it; a bare `node server.js` or `npm start` outside Docker leaves it unset unless you export it |
 | `PROXY_PASSCODE`    | Site access gate passcode (set empty string `""` to disable the passcode gate). Note: the variable is `PROXY_PASSCODE`, **not** `PASSCODE` |
 | `DISABLE_PASSCODE`  | Set to `true` to disable the passcode gate outright (equivalent to an empty `PROXY_PASSCODE`) |
 | `REQUIRE_AUTH`      | Set to `false` to allow unauthenticated proxy use (the gate still applies to admin routes). It is only meaningful **while a passcode or 12h key is configured**: with no passcode the gate is open and the server logs a warning at startup |
 | `ADMIN_PASSWORD`    | Administrator password for `iboss://admin` and Admin Gate recovery. Local development defaults to a built-in password; production refuses to start with that publicly known default or any password shorter than 12 characters. Set a unique secret (`IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD=1` is only for local testing). Cloud admin-state sync remains disabled while the built-in default is active |
+| `IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD` | Set to `1` to let a non-production server start with the committed default or a password shorter than 12 characters. Ignored in production unless set there as well; local testing only, never on an instance you expose |
 | `SESSION_SECRET`    | HMAC secret used to sign session and admin cookies. If unset, a random per-process secret is generated and all cookies are invalidated on restart |
 | `TRUSTED_PROXIES`   | Comma-separated IPs/CIDRs of reverse proxies in front of the app. `X-Forwarded-For`/`CF-Connecting-IP`/`X-Real-IP` are honored only from these peers (default: loopback only), so clients cannot spoof their IP to evade bans or rate limits |
 | `PROXY_PREFIX`      | URL prefix for the legacy `/proxy/` stream route (default `/proxy/`)                    |
@@ -91,6 +93,17 @@ Configure production credentials via environment variables (never commit live se
 | `MGG_UPSTREAM_BASE_URL` / `MGG_FALLBACK_BASE_URL` | Optional single primary/fallback MGG mirror overrides |
 | `GAME_AVAILABILITY_INTERVAL_MS` | Interval for the server-side mirror catalog sweep (default: 86,400,000 ms / 24 hours) |
 | `GAME_AVAILABILITY_TIMEOUT_MS` | Per-request timeout for external game availability checks (default: 3500 ms) |
+
+Requests are paced per client IP by the global limiter (`rateLimitPerMin` in
+`iboss://admin` → Policies, default 240/min; `0` disables it). The shell's own
+traffic — `/`, scripts and styles under `/ui/`, `/vendor/`, `/scram`, `/scramjet`,
+`/baremux`, `/libcurl`, `/epoxy`, `sw.js`, the manifest, and the read-only
+`/api/status`, `/api/games`, `/api/chat` and `/api/presence/heartbeat` polls —
+is metered in a separate shell bucket with a 20× ceiling so that loading the
+catalog (207 covers) or running several tabs behind one NAT address cannot lock
+the UI out. Proxied content, downloads, chat posts and auth attempts keep the
+strict budget, and a `429` now carries the real time left in the window in both
+`Retry-After` and JSON `retryAfterSec`.
 
 Server-side fetches are public-unicast-only by default: the legacy `/proxy/` HTTP/HTTPS and WebSocket paths, self-hosted `/wisp/` relay, MGG mirrors, safe downloads, external game checks, configured Supabase requests, and admin webhooks filter DNS answers and pin the selected address. The self-hosted Wisp relay rejects private/reserved targets, pins its filtered DNS result, **and enforces the admin domain whitelist/blacklist per CONNECT**; legacy `/proxy/` WebSocket upgrades apply the same domain policy. Bans, kicks, and Maintenance Lockdown also disconnect live relay/WebSocket tunnels, not just future requests. The browser's connection to an external Wisp relay is controlled by that relay operator, not by this app. Node's current outbound requests do not automatically follow redirects; any future redirect-following code must revalidate and pin every hop.
 

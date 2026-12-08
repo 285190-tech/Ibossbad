@@ -26,6 +26,11 @@ Tests and Style
   the game-catalog preflight (`npm run check:catalog`), and the full `tap` spec
   suite. CI (`.github/workflows/node.js.yml`) runs the same commands on Node 20
   and 22.
+* `npm run test-coverage` runs the same specs with Istanbul instrumentation and
+  prints a coverage summary (`--allow-incomplete-coverage`, because the suite is
+  not at tap's default 100% gate). Use it to spot untested modules before adding
+  a large feature; it is deliberately not part of `npm test`/CI because it is
+  slower and reports through every loaded file.
 * Please add tests for any significant feature or bugfix. Security-relevant
   behavior (auth, IP policy, egress filtering) should always come with a
   regression test — see `test/auth_hardening_spec.js` and

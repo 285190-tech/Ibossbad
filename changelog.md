@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased — fourth review pass
+
+Rate-limit correctness, documentation and developer tooling.
+
+### Fixed
+- **Shell traffic no longer starves the global rate limiter**
+  (`lib/app.js`, `lib/admin-manager.js`). The per-IP limiter (default 240/min)
+  charged the shell's own scripts, styles, vendored bundles, game covers and its
+  `/api/status`, `/api/chat` and presence-heartbeat polls to the same budget as
+  proxied traffic. A single catalog visit (207 cover images) or a few tabs
+  behind one school NAT exhausted the window, and the server then answered `429`
+  for the shell, `/api/status` and the tunnel bootstrap for a full minute. Those
+  requests are now metered in a separate shell bucket with a 20× ceiling
+  (`checkRateLimit(ip, session, { bucket, limitMultiplier })`) while proxied
+  content, downloads, chat posts and auth attempts keep the strict budget.
+  Regression test: `test/shell_rate_limit_spec.js`.
+- `429` responses now report the time actually left in the window in
+  `Retry-After` (and JSON `retryAfterSec`) instead of a hard-coded 30 seconds,
+  and the HTML block page quotes that value.
+
+### Added
+- `npm run test-coverage` runs the spec suite with Istanbul instrumentation and
+  prints a coverage summary, so untested modules are visible without editing the
+  `tap` invocation by hand (`CONTRIBUTING.md`).
+
+### Docs
+- `NODE_ENV` is documented in `readme.md`, `.env.example` and
+  `docs/deployment.md`: production refuses the committed/weak `ADMIN_PASSWORD`
+  and serves shell assets with a one-hour `Cache-Control`, so leaving it unset on
+  a real deployment silently changes both behaviours.
+- `IBOSSBAD_ALLOW_WEAK_ADMIN_PASSWORD` is now a documented row instead of a
+  comment buried in `.env.example`, and the new rate-limit bucketing is described
+  where operators configure `rateLimitPerMin`.
+
 Release notes for Ibossbad are tracked in the GitHub releases / commit history
 of this repository: https://github.com/285190-tech/Ibossbad/releases
 
