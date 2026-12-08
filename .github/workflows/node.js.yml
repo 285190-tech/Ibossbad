@@ -37,6 +37,12 @@ jobs:
     - run: npm run build --if-present
     - name: Production dependency audit gate
       run: npm audit --omit=dev --audit-level=moderate
+    # Report development-tooling advisories in every CI run without blocking
+    # releases on the tracked ESLint/TAP major migrations. The production audit
+    # above remains the blocking security gate.
+    - name: Development dependency audit (informational)
+      run: npm audit --audit-level=moderate
+      continue-on-error: true
     - run: npm test
 
   # The Dockerfile is the only supported deployment artifact besides a bare

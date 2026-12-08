@@ -110,8 +110,11 @@ Current stack: ESLint `^7` with `.eslintrc.js`, `eslint-plugin-node`
 - ⏳ Remaining moderate advisories are in development-only dependency chains
   (`minimatch` via `nodemon`/ESLint, and tooling transitives via `tap`). The
   available remediation requires major upgrades to the ESLint/TAP toolchain;
-  `.github/dependabot.yml` tracks them. Keep `npm audit --omit=dev` as the
-  blocking CI audit while planning those toolchain migrations.
+  `.github/dependabot.yml` tracks them. CI keeps `npm audit --omit=dev` as the
+  blocking production gate and now runs the full `npm audit` informationally
+  on every build, so tooling advisories stay visible while those migrations are
+  planned. The informational step is deliberately non-blocking until the
+  incompatible major upgrades can be tested as a focused change.
 - ⏳ ESLint 9 / Prettier 3 migration — scoped above, follow-up PR. The
   formatting-only `prettier --write` pass must not be mixed into a logic
   change: Prettier 2 already disagrees with parts of `readme.md` and
