@@ -62,7 +62,7 @@ it for Docker, systemd, or any orchestrator that injects the environment itself
 20.6+ is the minimum supported runtime (`node --env-file=.env server.js` also
 works if you prefer the built-in flag).
 
-`npm test` also runs the catalog/cover preflight (`npm run check:catalog`). See [`ROADMAP.md`](ROADMAP.md) for the approved 100-item product backlog and phase status, [`docs/deployment.md`](docs/deployment.md) for Docker/compose/systemd and reverse-proxy setup, and [`docs/supabase-setup.md`](docs/supabase-setup.md) to enable cloud accounts/sync on your own Supabase project.
+`npm test` also runs the catalog/cover preflight (`npm run check:catalog`). See [`docs/game-catalog.md`](docs/game-catalog.md) for catalog contribution, image provenance, and the strict rights-review check. See [`ROADMAP.md`](ROADMAP.md) for the approved 100-item product backlog and phase status, [`docs/deployment.md`](docs/deployment.md) for Docker/compose/systemd and reverse-proxy setup, and [`docs/supabase-setup.md`](docs/supabase-setup.md) to enable cloud accounts/sync on your own Supabase project.
 
 Configure production credentials via environment variables (never commit live secrets to source control):
 

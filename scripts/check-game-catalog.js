@@ -78,8 +78,9 @@ var coverFiles = fs.readdirSync(coversDir).filter(function (name) {
 var coverFileSet = Object.create(null);
 var usedCoverSet = Object.create(null);
 var fileHashes = Object.create(null);
-var sourceRightsUnverified = 0;
-var missingSourceCount = 0;
+var sourceRightsUnverifiedFiles = [];
+var missingSourceFiles = [];
+var strictProvenance = process.argv.indexOf("--strict-provenance") !== -1;
 
 coverFiles.forEach(function (name) {
   coverFileSet[name] = true;
@@ -141,7 +142,7 @@ games.forEach(function (game, index) {
   }
 
   if (!sourceAssets[expectedFile]) {
-    missingSourceCount++;
+    missingSourceFiles.push(expectedFile);
   }
 });
 
@@ -165,7 +166,9 @@ Object.keys(sourceAssets).forEach(function (name) {
     errors.push(name + " must have an http(s) sourcePage URL");
   }
   if (entry.sourceImage) addUrlError(name, "sourceImage", entry.sourceImage);
-  if (entry.rightsStatus !== "verified") sourceRightsUnverified++;
+  if (entry.rightsStatus !== "verified") {
+    sourceRightsUnverifiedFiles.push(name);
+  }
 });
 
 if (duplicates.length) {
@@ -174,13 +177,25 @@ if (duplicates.length) {
   });
 }
 
+if (strictProvenance) {
+  missingSourceFiles.forEach(function (name) {
+    errors.push("Missing source record for cover: " + name);
+  });
+  sourceRightsUnverifiedFiles.forEach(function (name) {
+    errors.push("Rights status is not verified: " + name);
+  });
+}
+
 var report = {
   ok: errors.length === 0,
+  strictProvenance: strictProvenance,
   catalogEntries: games.length,
   webpCovers: coverFiles.length,
-  missingCoverSources: missingSourceCount,
+  missingCoverSources: missingSourceFiles.length,
+  missingCoverSourceFiles: missingSourceFiles,
   sourceRecords: Object.keys(sourceAssets).length,
-  sourceRightsUnverified: sourceRightsUnverified,
+  sourceRightsUnverified: sourceRightsUnverifiedFiles.length,
+  sourceRightsUnverifiedFiles: sourceRightsUnverifiedFiles,
   duplicateCoverPairs: duplicates,
   errors: errors,
   warnings: warnings,

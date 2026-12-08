@@ -30,10 +30,41 @@ test("catalog preflight validates local game covers and reports provenance gaps"
     Number.isInteger(report.missingCoverSources),
     "unrecorded image provenance is visible"
   );
+  t.equal(
+    report.missingCoverSourceFiles.length,
+    report.missingCoverSources,
+    "the report names every cover without a source record"
+  );
   t.ok(
     Number.isInteger(report.sourceRightsUnverified),
     "unverified rights are not presented as cleared"
   );
+  t.equal(
+    report.sourceRightsUnverifiedFiles.length,
+    report.sourceRightsUnverified,
+    "the report names every source record without verified rights"
+  );
   t.same(report.errors, [], "valid catalog produces no preflight errors");
+
+  var strict = childProcess.spawnSync(
+    process.execPath,
+    [checkScript, "--json", "--strict-provenance"],
+    { encoding: "utf8" }
+  );
+  t.equal(strict.status, 1, "strict provenance mode fails while gaps remain");
+  var strictReport = JSON.parse(strict.stdout);
+  t.equal(strictReport.strictProvenance, true, "strict mode is reported");
+  t.ok(
+    strictReport.errors.some(function (error) {
+      return error.indexOf("Missing source record for cover: ") === 0;
+    }),
+    "strict mode explains missing source records"
+  );
+  t.ok(
+    strictReport.errors.some(function (error) {
+      return error.indexOf("Rights status is not verified: ") === 0;
+    }),
+    "strict mode explains unverified rights statuses"
+  );
   t.end();
 });
