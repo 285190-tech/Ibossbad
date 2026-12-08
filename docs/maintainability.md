@@ -104,10 +104,14 @@ Current stack: ESLint `^7` with `.eslintrc.js`, `eslint-plugin-node`
   `lib/app.js` ~5,100 lines, `lib/admin-manager.js` ~2,700,
   `public/app.js` ~5,700, `public/admin-panel.js` ~1,550. Every subset moved so
   far kept the existing regression specs green, which is the intended cadence.
-- ⏳ Dependency advisories in the dev tree (`tar` <8 via `tap`'s `pacote`,
-  `minimatch` via `nodemon`/ESLint) cannot be fixed from this repository until
-  those upstreams widen their ranges; `.github/dependabot.yml` tracks them and
-  the production tree stays at zero advisories (`npm audit --omit=dev`).
+- ✅ High-severity `tar` advisory in the development dependency tree — pinned
+  through npm's `overrides` to the patched 8.x release (8.1.5+); production
+  dependencies remain clean (`npm audit --omit=dev`).
+- ⏳ Remaining moderate advisories are in development-only dependency chains
+  (`minimatch` via `nodemon`/ESLint, and tooling transitives via `tap`). The
+  available remediation requires major upgrades to the ESLint/TAP toolchain;
+  `.github/dependabot.yml` tracks them. Keep `npm audit --omit=dev` as the
+  blocking CI audit while planning those toolchain migrations.
 - ⏳ ESLint 9 / Prettier 3 migration — scoped above, follow-up PR. The
   formatting-only `prettier --write` pass must not be mixed into a logic
   change: Prettier 2 already disagrees with parts of `readme.md` and
