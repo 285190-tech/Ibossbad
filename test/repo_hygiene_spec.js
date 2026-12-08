@@ -189,6 +189,23 @@ test("the Supabase guide documents the required seeding step", function (t) {
   t.end();
 });
 
+test("catalog contribution and provenance guidance is linked from the readme", function (t) {
+  var readme = read("readme.md");
+  var guide = read("docs/game-catalog.md");
+  t.match(
+    readme,
+    /docs\/game-catalog\.md/,
+    "the readme links the catalog guide"
+  );
+  t.match(guide, /--strict-provenance/, "strict provenance mode is documented");
+  t.match(
+    guide,
+    /source URL only records where the image came from,\s*not whether it may legally be redistributed/i,
+    "the guide distinguishes provenance from redistribution permission"
+  );
+  t.end();
+});
+
 test("the repository documents how to report a vulnerability", function (t) {
   var security;
   try {
