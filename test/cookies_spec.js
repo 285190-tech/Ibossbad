@@ -14,9 +14,11 @@ test("dynamic same-site subdomain requests hand off proxy-scoped cookies", funct
   var data = getData();
   data.url = "https://auth.altgenator.com/login?next=%2F";
   data.clientRequest = {
+    method: "GET",
     headers: {
       referer:
         "https://proxy.example/proxy/https://www.altgenator.com/generator",
+      "sec-fetch-mode": "navigate",
     },
     thisHost: function () {
       return "proxy.example";
@@ -48,6 +50,43 @@ test("dynamic same-site subdomain requests hand off proxy-scoped cookies", funct
     "ibossbad-cookie-handoff-v1",
     "the final request is marked so it cannot re-enter the bridge"
   );
+  t.end();
+});
+
+test("sibling-host handoff never rewrites POST or fetch requests", function (t) {
+  [
+    { method: "POST", mode: "navigate" },
+    { method: "GET", mode: "cors" },
+  ].forEach(function (scenario) {
+    var instance = cookies({ prefix: "/proxy/", processContentTypes: [] });
+    var redirected = false;
+    var data = getData();
+    data.url = "https://auth.altgenator.com/login";
+    data.clientRequest = {
+      method: scenario.method,
+      headers: {
+        referer:
+          "https://proxy.example/proxy/https://www.altgenator.com/generator",
+        "sec-fetch-mode": scenario.mode,
+      },
+      thisHost: function () {
+        return "proxy.example";
+      },
+      resume: function () {},
+    };
+    data.clientResponse = {
+      redirectTo: function () {
+        redirected = true;
+      },
+    };
+
+    instance.handleRequest(data);
+    t.notOk(
+      redirected,
+      scenario.method + " " + scenario.mode + " is not bridged"
+    );
+    t.equal(data.url, "https://auth.altgenator.com/login");
+  });
   t.end();
 });
 
