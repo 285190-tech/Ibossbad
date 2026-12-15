@@ -7,6 +7,155 @@ var test = require("tap").test,
   PassThrough = require("stream").PassThrough,
   concat = require("concat-stream");
 
+test("dynamic same-site subdomain requests hand off proxy-scoped cookies", function (t) {
+  var instance = cookies({ prefix: "/proxy/", processContentTypes: [] });
+  var redirectedTo = null;
+  var resumeCount = 0;
+  var data = getData();
+  data.url = "https://auth.altgenator.com/login?next=%2F";
+  data.clientRequest = {
+    method: "GET",
+    headers: {
+      referer:
+        "https://proxy.example/proxy/https://www.altgenator.com/generator",
+      "sec-fetch-mode": "navigate",
+    },
+    thisHost: function () {
+      return "proxy.example";
+    },
+    resume: function () {
+      resumeCount++;
+    },
+  };
+  data.clientResponse = {
+    redirectTo: function (target) {
+      redirectedTo = target;
+    },
+  };
+
+  instance.handleRequest(data);
+  t.equal(
+    resumeCount,
+    1,
+    "the original request body is drained before redirect"
+  );
+  var bridge = new URL(redirectedTo);
+  t.equal(bridge.hostname, "www.altgenator.com");
+  t.equal(bridge.pathname, "/login");
+  var destination = new URL(bridge.searchParams.get("__proxy_cookies_to"));
+  t.equal(destination.hostname, "auth.altgenator.com");
+  t.equal(destination.searchParams.get("next"), "/");
+  t.equal(
+    destination.searchParams.get("__unblocker_cookie_handoff"),
+    "ibossbad-cookie-handoff-v1",
+    "the final request is marked so it cannot re-enter the bridge"
+  );
+  t.end();
+});
+
+test("sibling-host handoff never rewrites POST or fetch requests", function (t) {
+  [
+    { method: "POST", mode: "navigate" },
+    { method: "GET", mode: "cors" },
+  ].forEach(function (scenario) {
+    var instance = cookies({ prefix: "/proxy/", processContentTypes: [] });
+    var redirected = false;
+    var data = getData();
+    data.url = "https://auth.altgenator.com/login";
+    data.clientRequest = {
+      method: scenario.method,
+      headers: {
+        referer:
+          "https://proxy.example/proxy/https://www.altgenator.com/generator",
+        "sec-fetch-mode": scenario.mode,
+      },
+      thisHost: function () {
+        return "proxy.example";
+      },
+      resume: function () {},
+    };
+    data.clientResponse = {
+      redirectTo: function () {
+        redirected = true;
+      },
+    };
+
+    instance.handleRequest(data);
+    t.notOk(
+      redirected,
+      scenario.method + " " + scenario.mode + " is not bridged"
+    );
+    t.equal(data.url, "https://auth.altgenator.com/login");
+  });
+  t.end();
+});
+
+test("same-site cookie handoff sets sibling-path cookies and strips its marker", function (t) {
+  var instance = cookies({ prefix: "/proxy/", processContentTypes: [] });
+  var redirectResult;
+  var transfer = getData();
+  transfer.url =
+    "https://www.altgenator.com/login?__proxy_cookies_to=" +
+    encodeURIComponent(
+      "https://auth.altgenator.com/login?__unblocker_cookie_handoff=ibossbad-cookie-handoff-v1"
+    );
+  transfer.headers.cookie = "cf_clearance=challenge-token";
+  transfer.clientRequest = {
+    headers: {
+      referer: "https://proxy.example/proxy/https://www.altgenator.com/",
+    },
+    protocol: "https",
+    thisSite: function () {
+      return "https://proxy.example/proxy/";
+    },
+    resume: function () {},
+  };
+  transfer.clientResponse = {
+    redirectTo: function (target, headers) {
+      redirectResult = { target: target, headers: headers };
+    },
+  };
+
+  instance.handleRequest(transfer);
+  var finalTarget = new URL(redirectResult.target);
+  t.equal(finalTarget.hostname, "auth.altgenator.com");
+  t.equal(
+    finalTarget.searchParams.get("__unblocker_cookie_handoff"),
+    "ibossbad-cookie-handoff-v1"
+  );
+  t.match(
+    redirectResult.headers["set-cookie"][0],
+    /cf_clearance=challenge-token; Path=\/proxy\/https:\/\/auth\.altgenator\.com\//,
+    "the challenge cookie is scoped to the sibling's proxy path"
+  );
+
+  var finalRequest = getData();
+  finalRequest.url = redirectResult.target;
+  finalRequest.headers.cookie = "cf_clearance=challenge-token";
+  finalRequest.clientRequest = {
+    headers: {
+      referer: "https://proxy.example/proxy/https://www.altgenator.com/",
+    },
+    thisHost: function () {
+      return "proxy.example";
+    },
+  };
+  var unexpectedRedirect = false;
+  finalRequest.clientResponse = {
+    redirectTo: function () {
+      unexpectedRedirect = true;
+    },
+  };
+  instance.handleRequest(finalRequest);
+  t.equal(
+    finalRequest.url,
+    "https://auth.altgenator.com/login",
+    "the internal handoff marker is removed before reaching the upstream"
+  );
+  t.notOk(unexpectedRedirect, "the marked final request does not loop");
+  t.end();
+});
+
 test("should copy cookies and redirect in response to a __proxy_cookies_to query param", function (t) {
   t.plan(2);
   var instance = cookies({
@@ -18,7 +167,8 @@ test("should copy cookies and redirect in response to a __proxy_cookies_to query
   data.headers.cookie = "one=1; two=2; three=3";
   data.clientResponse = {
     redirectTo: function (path, headers) {
-      var expectedPath = "https://example.com/";
+      var expectedPath =
+        "https://example.com/?__unblocker_cookie_handoff=ibossbad-cookie-handoff-v1";
       var expectedHeaders = {
         "set-cookie": [
           "one=1; Path=/proxy/https://example.com/",
